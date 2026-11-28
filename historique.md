@@ -8,3 +8,4 @@
 | 2026-11-26 | 4 | histoire | La tour Eiffel devait être détruite (sauvée par la radio) |
 | 2026-11-27 | 5 | quiz | pattes araignée (8) · plus long fleuve de France (Loire) · joueurs de foot (11) · Les Misérables (Hugo) · capitale Canada (Ottawa) · plus grand animal (baleine bleue) · Colomb en Amérique (1492) · métal le plus abondant de l'écorce (aluminium) · os du squelette adulte (206) · lumière du Soleil → Terre (8 min) |
 | 2026-11-28 | 6 | histoire | La statue de la Liberté n'était pas verte (couleur cuivre, patine, projet de repeinte en 1906) |
+| 2026-11-28 | 6b | quiz (2e vidéo, publiée à la main) | Marrakech (Maroc) · animal terrestre le plus rapide (guépard) · anneaux olympiques (5) · féminin de duc (duchesse) · Le Petit Prince (Saint-Exupéry) · gaz de la photosynthèse (CO2) · Marignan (1515) · plus haut sommet d'Afrique (Kilimandjaro) · élément le plus abondant de l'univers (hydrogène) · pays avec le plus de lacs (Canada) |
