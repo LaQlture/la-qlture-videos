@@ -1,0 +1,126 @@
+{
+ "type": "quiz",
+ "date": "2026-11-28",
+ "demain": "quiz",
+ "questions": [
+  {
+   "level": "FACILE",
+   "q": "Dans quel pays se trouve la ville de Marrakech ?",
+   "opts": [
+    "Tunisie",
+    "Maroc",
+    "Égypte"
+   ],
+   "ans": 1,
+   "tts_ans": "le Maroc !"
+  },
+  {
+   "level": "FACILE",
+   "q": "Quel est l'animal terrestre le plus rapide ?",
+   "opts": [
+    "Le lion",
+    "Le cheval",
+    "Le guépard"
+   ],
+   "ans": 2,
+   "tts_ans": "le guépard !",
+   "fact": "Jusqu'à 110 km/h"
+  },
+  {
+   "level": "FACILE",
+   "q": "Combien d'anneaux y a-t-il sur le drapeau olympique ?",
+   "opts": [
+    "4",
+    "5",
+    "6"
+   ],
+   "ans": 1,
+   "tts_ans": "cinq anneaux !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quel est le féminin de « duc » ?",
+   "opts": [
+    "Duchesse",
+    "Ducale",
+    "Ducesse"
+   ],
+   "ans": 0,
+   "tts_ans": "duchesse !",
+   "tts_q": "Quel est le féminin du mot duc ?"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Qui a écrit « Le Petit Prince » ?",
+   "opts": [
+    "Jules Verne",
+    "Albert Camus",
+    "Saint-Exupéry"
+   ],
+   "ans": 2,
+   "tts_ans": "Antoine de Saint-Exupéry !",
+   "tts_q": "Qui a écrit Le Petit Prince ?",
+   "fact": "Publié en 1943"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quel gaz les plantes absorbent-elles pour la photosynthèse ?",
+   "opts": [
+    "Le CO2",
+    "L'oxygène",
+    "L'azote"
+   ],
+   "ans": 0,
+   "tts_ans": "le dioxyde de carbone !"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "En quelle année a eu lieu la bataille de Marignan ?",
+   "opts": [
+    "1492",
+    "1515",
+    "1610"
+   ],
+   "ans": 1,
+   "tts_ans": "1515 !",
+   "fact": "Victoire de François Ier"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Quel est le plus haut sommet d'Afrique ?",
+   "opts": [
+    "Mont Kenya",
+    "Toubkal",
+    "Kilimandjaro"
+   ],
+   "ans": 2,
+   "tts_ans": "le mont Kilimandjaro !",
+   "fact": "5 895 mètres"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Quel est l'élément le plus abondant dans l'univers ?",
+   "opts": [
+    "Hydrogène",
+    "Hélium",
+    "Oxygène"
+   ],
+   "ans": 0,
+   "tts_ans": "l'hydrogène !",
+   "fact": "≈ 74 % de la matière ordinaire"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Quel pays compte le plus de lacs au monde ?",
+   "opts": [
+    "Finlande",
+    "Canada",
+    "Russie"
+   ],
+   "ans": 1,
+   "tts_ans": "le Canada !",
+   "fact": "Plus de 60 % des lacs du monde"
+  }
+ ],
+ "legende": "Tu fais combien sur 10 ? 🧠 Dis ton score en commentaire 👇 #quiz #culturegenerale #quizz #apprendresurtiktok #testtesconnaissances"
+}

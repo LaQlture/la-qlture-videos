@@ -33,7 +33,9 @@ class Quiz:
         items = {"intro": INTRO_TTS, "mid": MID_TTS, "outro": OUTRO_TTS}
         for i, q in enumerate(self.Q, 1):
             items[f"q{i}"] = f"Question {i}. {q.get('tts_q', q['q'])}"
-            items[f"a{i}"] = f"Réponse {L[q['ans']]} : {q['tts_ans']}"
+            # Chatterbox avale parfois la lettre collée au reste : on l'isole
+            sep = " ! " if os.environ.get("LAQLTURE_VOICE") == "chatterbox" else " : "
+            items[f"a{i}"] = f"Réponse {L[q['ans']]}{sep}{q['tts_ans']}"
         self.DUR = {k: say(t, os.path.join(self.work, f"{k}.wav")) for k, t in items.items()}
 
     # ---------- timings ----------

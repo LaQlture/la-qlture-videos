@@ -34,6 +34,7 @@ def ease_back(x):
 
 _dummy = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 def wrap(text, f, maxw):
+    text = re.sub(r" ([?!:;»])", "\u00a0\\1", text)   # la ponctuation reste collée au mot précédent
     words, lines, cur = text.split(" "), [], ""   # l'espace insécable reste collé (« française ! »)
     for w in words:
         t = (cur + " " + w).strip()
@@ -166,7 +167,8 @@ def _raw_chatterbox(text, raw):
                                     stderr=subprocess.DEVNULL, text=True)
         assert _j.loads(_cb["p"].stdout.readline()).get("ready")
     _cb["p"].stdin.write(_j.dumps({"text": text, "path": raw}) + "\n"); _cb["p"].stdin.flush()
-    assert _j.loads(_cb["p"].stdout.readline()).get("ok")
+    rep = _j.loads(_cb["p"].stdout.readline()); assert rep.get("ok")
+    print(f"  voix « {text[:40]}… » contrôle {rep.get('score')} ({rep.get('essais')} essai(s))", flush=True)
 
 def tts_close():
     """Arrête le worker Chatterbox (libère ~3 Go de mémoire avant le rendu des images)."""
