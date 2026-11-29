@@ -1,0 +1,88 @@
+{
+ "type": "quiz",
+ "date": "2026-11-29",
+ "demain": "histoire",
+ "questions": [
+  {
+   "level": "FACILE",
+   "q": "Quel est le plus grand pays du monde ?",
+   "opts": ["Russie", "Canada", "Chine"],
+   "ans": 0,
+   "tts_ans": "la Russie !",
+   "fact": "Plus de 17 millions de km²"
+  },
+  {
+   "level": "FACILE",
+   "q": "Combien de jours compte une année bissextile ?",
+   "opts": ["364", "365", "366"],
+   "ans": 2,
+   "tts_ans": "trois cent soixante-six jours !",
+   "fact": "Grâce au 29 février"
+  },
+  {
+   "level": "FACILE",
+   "q": "Dans quel sport frappe-t-on un volant ?",
+   "opts": ["Tennis", "Badminton", "Squash"],
+   "ans": 1,
+   "tts_ans": "le badminton !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Qui a peint « La Nuit étoilée » ?",
+   "tts_q": "Qui a peint La Nuit étoilée ?",
+   "opts": ["Van Gogh", "Monet", "Cézanne"],
+   "ans": 0,
+   "tts_ans": "Vincent van Gogh !",
+   "fact": "Peinte en 1889"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quelle planète est la plus proche du Soleil ?",
+   "opts": ["Vénus", "Mercure", "Mars"],
+   "ans": 1,
+   "tts_ans": "Mercure !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "En quelle année a eu lieu la prise de la Bastille ?",
+   "opts": ["1715", "1815", "1789"],
+   "ans": 2,
+   "tts_ans": "dix-sept cent quatre-vingt-neuf !",
+   "fact": "Le 14 juillet"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Quel pays a gagné la toute première Coupe du monde de foot ?",
+   "opts": ["Brésil", "Uruguay", "Italie"],
+   "ans": 1,
+   "tts_ans": "l'Uruguay !",
+   "fact": "En 1930, à domicile"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Qui a composé « Les Quatre Saisons » ?",
+   "tts_q": "Qui a composé Les Quatre Saisons ?",
+   "opts": ["Mozart", "Bach", "Vivaldi"],
+   "ans": 2,
+   "tts_ans": "Antonio Vivaldi !",
+   "fact": "Publiées en 1725"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Dans quel pays se trouve la cité antique de Pétra ?",
+   "opts": ["Jordanie", "Égypte", "Liban"],
+   "ans": 0,
+   "tts_ans": "la Jordanie !",
+   "fact": "Taillée dans la roche"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Dans quelle fosse se trouve le point le plus profond des océans ?",
+   "opts": ["Tonga", "Kouriles", "Mariannes"],
+   "ans": 2,
+   "tts_ans": "la fosse des Mariannes !",
+   "fact": "Près de 11 000 mètres"
+  }
+ ],
+ "legende": "Tu fais combien sur 10 ? 🧠 Dis ton score en commentaire 👇 #quiz #culturegenerale #quizz #apprendresurtiktok #culture #testtesconnaissances #fyp"
+}
