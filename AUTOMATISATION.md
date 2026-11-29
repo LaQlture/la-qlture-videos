@@ -1,18 +1,19 @@
 # Production quotidienne — la.qlture (TikTok)
 
 Ce fichier est le mode d'emploi suivi chaque jour par la tâche programmée.
-Objectif : fabriquer la vidéo **du jour** et la programmer sur TikTok via Buffer pour **12 h 00 (midi, heure de Paris)**.
+Objectif : fabriquer les **2 vidéos du jour** et les programmer sur TikTok via Buffer (heure de Paris) :
+- **12 h 00** → `quiz`
+- **18 h 00** → `histoire`
 
-## 1. Quel type de vidéo aujourd'hui ?
+(Depuis le 29/11/2026 : 2 vidéos par jour, fin de l'alternance un jour sur deux. Le 29/11, le quiz publié
+automatiquement par Buffer à 12 h a bien fait des vues : la publication 100 % automatique est validée.)
 
-Alternance stricte, ancrée sur le 26/11/2026 (= histoire) :
-- nombre de jours écoulés depuis le 2026-11-26 **pair** → `histoire`
-- **impair** → `quiz`
+## 1. Qu'y a-t-il déjà de fait aujourd'hui ?
 
-(26/11 histoire, 27/11 quiz, 28/11 histoire, …)
-
-Si `contenu/<date>_<type>.json` **et** `videos/<date>_<type>.mp4` existent déjà, vérifier dans Buffer
-(`list_posts` sur la chaîne TikTok) qu'un post est déjà programmé pour aujourd'hui : si oui, ne rien refaire.
+Traiter les deux vidéos **séparément**. Pour chacune (`quiz`, puis `histoire`) :
+si `contenu/<date>_<type>.json` **et** `videos/<date>_<type>.mp4` existent déjà, vérifier dans Buffer
+(`list_posts` sur la chaîne TikTok la.qlture, `dueAt` sur la journée) qu'un post est déjà programmé à son horaire :
+si oui, ne pas la refaire. Ne faire que celle(s) qui manque(nt).
 
 ## 2. Écrire le contenu
 
@@ -84,15 +85,18 @@ répond 200 (`curl -sIL`).
 ## 5. Programmer sur Buffer
 - `get_account` → organisation « My organization » + heure actuelle (pour le décalage horaire : +01:00 l'hiver, +02:00 l'été).
 - `list_channels` → chaîne TikTok **la.qlture**.
-- `create_post` : `channelId` TikTok, `mode: customScheduled`, `dueAt: <date>T12:00:00+01:00` (ou +02:00),
+- `create_post` (un post par vidéo) : `channelId` TikTok, `mode: customScheduled`,
+  `dueAt: <date>T12:00:00+01:00` pour le quiz, `<date>T18:00:00+01:00` pour l'histoire (+02:00 l'été),
   `schedulingType: automatic`, `text` = `legende`, `assets: [{video: {url: <lien raw>}}]`,
   `metadata: {tiktok: {isAiGenerated: true}}` (case « contenu généré par IA » **cochée** depuis le 27/11 :
   la voix est une IA, et les vidéos publiées avec la case décochée faisaient 0 vue).
 - Si une chaîne **YouTube** est connectée : même vidéo en `metadata.youtube` `{type: "short", title: <titre ≤ 90 car. + #shorts>,
   categoryId: "27", madeForKids: false}`.
-- Si midi est déjà passé : programmer le lendemain 12 h 00 et le signaler.
+- Si l'horaire d'une vidéo est déjà passé : la programmer le lendemain à la même heure et le signaler
+  (en vérifiant qu'aucune vidéo du même type n'est déjà prévue à ce créneau).
+- Limite du forfait Buffer : 10 posts programmés en même temps (largement suffisant pour 2 par jour).
 
 ## 6. En cas de problème
 Ne jamais programmer une vidéo défectueuse ou un contenu non vérifié. Si une étape échoue après une nouvelle tentative,
 s'arrêter et envoyer un message clair à l'utilisateur (ce qui a échoué, ce qui reste à faire).
-Terminer par un court résumé : type, sujet, durée, heure de publication.
+Terminer par un court résumé, pour chacune des 2 vidéos : type, sujet, durée, heure de publication.
