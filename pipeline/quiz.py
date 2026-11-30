@@ -10,6 +10,9 @@ CX0, CW = 110, 780         # zone sûre TikTok (x 110-890 : rognage téléphone 
 QY, QH = 420, 320
 OY, OH, OG = 785, 140, 24
 CXM = CX0 + CW // 2        # centre horizontal de la zone sûre
+# mise en page avec vraie photo (Canva) en bandeau au-dessus de la question
+LAY_TXT = dict(QY=QY, QH=QH, PH=0, OY=OY, OH=OH, OG=OG, TIM=1385, FACT=1322, QF=(64, 54))
+LAY_PH = dict(QY=405, QH=470, PH=250, OY=900, OH=118, OG=16, TIM=1395, FACT=1335, QF=(56, 48))
 STK, STK_X, STK_Y = 170, CX0 + CW - 40, QY - 8   # sticker illustré (emoji) de la question
 
 INTRO_TTS = "Dix questions de culture générale, de plus en plus dures. Compte tes points !"
@@ -56,12 +59,30 @@ class Quiz:
     # ---------- dessin ----------
     def assets(self, q):
         a = {}
-        qc, pad = rr_image(CW, QH, 36, WHITE, shadow=True); dr = ImageDraw.Draw(qc)
-        f = font(64); lines = wrap(q["q"], f, CW - 110)
-        if len(lines) > 3: f = font(54); lines = wrap(q["q"], f, CW - 100)
-        lh = f.size * 1.22; y0 = pad + QH / 2 - lh * (len(lines) - 1) / 2
+        L_ = LAY_PH if q.get("photo") else LAY_TXT; a["L"] = L_
+        qc, pad = rr_image(CW, L_["QH"], 36, WHITE, shadow=True); dr = ImageDraw.Draw(qc)
+        if L_["PH"]:   # bandeau du haut : « ? » mystère pendant la question (la photo montre la RÉPONSE)
+            m = Image.new("L", (CW, L_["PH"]), 0)
+            ImageDraw.Draw(m).rounded_rectangle([0, 0, CW - 1, L_["PH"] + 60], 36, fill=255)
+            y = np.linspace(0, 1, L_["PH"])[:, None, None]
+            g = np.array(ACCENT)[None, None, :] * (1 - y) + np.array(NAVY)[None, None, :] * y
+            myst = Image.fromarray(np.repeat(g, CW, axis=1).astype(np.uint8), "RGB").convert("RGBA")
+            md = ImageDraw.Draw(myst)
+            for xx in range(30, CW, 46):
+                for yy in range(24, L_["PH"], 46): md.ellipse([xx - 3, yy - 3, xx + 3, yy + 3], fill=(255, 255, 255, 40))
+            md.text((CW / 2 + 5, L_["PH"] / 2 + 7), "?", font=font(170, "Black"), fill=(0, 0, 0, 80), anchor="mm")
+            md.text((CW / 2, L_["PH"] / 2), "?", font=font(170, "Black"), fill=WHITE, anchor="mm")
+            qc.paste(myst, (pad, pad), m)
+            ph = photo(q["photo"], CW, L_["PH"], fy=q.get("photo_y", 0.5))
+            band = Image.new("RGBA", (CW, L_["PH"]), (0, 0, 0, 0)); band.paste(ph, (0, 0), m)
+            a["band"] = band
+        f = font(L_["QF"][0]); lines = wrap(q["q"], f, CW - 110)
+        if len(lines) > 3: f = font(L_["QF"][1]); lines = wrap(q["q"], f, CW - 100)
+        th = L_["QH"] - L_["PH"]
+        lh = f.size * 1.22; y0 = pad + L_["PH"] + th / 2 - lh * (len(lines) - 1) / 2
         for k, ln in enumerate(lines): dr.text((pad + CW / 2, y0 + k * lh), ln, font=f, fill=NAVY, anchor="mm")
         a["q"], a["qpad"] = qc, pad
+        OH = L_["OH"]
         for k, o in enumerate(q["opts"]):
             for state in ("normal", "correct", "wrong"):
                 if state == "correct": im, p = rr_image(CW, OH, 34, GREEN, border=(160, 255, 200), bw=5, shadow=True)
@@ -96,7 +117,7 @@ class Quiz:
             x = CX0 + k * (seg + 10)
             d.rounded_rectangle([x, y, x + seg, y + h], h // 2, fill=LEVELS[self.Q[k]["level"]] if k < done else (255, 255, 255, 40))
 
-    def timer(self, base, t_in, total=3.0):
+    def timer(self, base, t_in, total=3.0, cy=1385):
         s = 2; R = 86; size = (R + 14) * 2
         im = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = size * s / 2
         d.ellipse([c - R * s, c - R * s, c + R * s, c + R * s], fill=(20, 22, 60, 235), outline=(255, 255, 255, 50), width=10 * s)
@@ -106,18 +127,22 @@ class Quiz:
         im = im.resize((size, size), Image.LANCZOS); dd = ImageDraw.Draw(im)
         sc = 1 + 0.25 * max(0, 1 - (t_in % 1.0) / 0.25)
         dd.text((size / 2, size / 2 + 3), str(max(n, 1)), font=font(int(78 * sc), "Black"), fill=WHITE, anchor="mm")
-        base.alpha_composite(im, (CXM - size // 2, 1385 - size // 2))
+        base.alpha_composite(im, (CXM - size // 2, cy - size // 2))
 
-    def fact_pill(self, base, text, p):
+    def fact_pill(self, base, text, p, y=1322):
         f = font(44, "Bold"); tw = _dummy_len(text, f); w = int(tw + 80)
         im, pad = rr_image(w, 96, 48, YELLOW)
         ImageDraw.Draw(im).text((pad + w / 2, pad + 50), text, font=f, fill=(25, 20, 40), anchor="mm")
-        paste(base, im, CXM - w // 2 - pad, 1322 - pad, alpha=ease_out(p), scale=0.85 + 0.15 * ease_back(p))
+        paste(base, im, CXM - w // 2 - pad, y - pad, alpha=ease_out(p), scale=0.85 + 0.15 * ease_back(p))
 
     def draw_q(self, i, t, A, T):
         q = self.Q[i - 1]; im = BG.copy(); self.header(im, i, q["level"])
-        paste(im, A["q"], CX0 - A["qpad"], QY - A["qpad"] + (1 - ease_out(t / 0.3)) * 60, alpha=min(1, t / 0.2), scale=0.9 + 0.1 * ease_back(t / 0.35))
-        if q.get("emoji"):   # illustration en « sticker » sur le coin haut-droit de la question
+        L_ = A["L"]
+        paste(im, A["q"], CX0 - A["qpad"], L_["QY"] - A["qpad"] + (1 - ease_out(t / 0.3)) * 60, alpha=min(1, t / 0.2), scale=0.9 + 0.1 * ease_back(t / 0.35))
+        if "band" in A and t >= T["t_rev"]:   # révélation de la photo-réponse
+            rp = (t - T["t_rev"]) / 0.35
+            paste(im, A["band"], CX0, L_["QY"], alpha=min(1, rp), scale=1 + 0.06 * (1 - ease_out(rp)))
+        if q.get("emoji") and not q.get("photo"):   # illustration en « sticker » sur le coin haut-droit de la question
             ep = (t - 0.25) / 0.4
             if ep > 0:
                 ang = 10 + int(round(5 * math.sin(t * 2 * math.pi / 2.0)))
@@ -128,14 +153,14 @@ class Quiz:
         for k in range(3):
             ts = 0.45 + 0.15 * k
             if t < ts: continue
-            lp = (t - ts) / 0.3; y = OY + k * (OH + OG) - A["opad"]; x = CX0 - A["opad"] + (1 - ease_out(lp)) * 400
+            lp = (t - ts) / 0.3; y = L_["OY"] + k * (L_["OH"] + L_["OG"]) - A["opad"]; x = CX0 - A["opad"] + (1 - ease_out(lp)) * 400
             if t >= T["t_rev"]:
                 rp = t - T["t_rev"]
                 if k == q["ans"]: paste(im, A[(k, "correct")], x, y, scale=1 + 0.08 * math.sin(min(rp / 0.35, 1) * math.pi))
                 else: paste(im, A[(k, "wrong")], x, y, alpha=1 - 0.45 * min(rp / 0.25, 1))
             else: paste(im, A[(k, "normal")], x, y, alpha=min(1, lp * 1.5))
-        if T["t_cd"] <= t < T["t_rev"]: self.timer(im, t - T["t_cd"])
-        elif t >= T["t_rev"] and q.get("fact"): self.fact_pill(im, q["fact"], (t - T["t_rev"] - 0.25) / 0.35)
+        if T["t_cd"] <= t < T["t_rev"]: self.timer(im, t - T["t_cd"], cy=L_["TIM"])
+        elif t >= T["t_rev"] and q.get("fact"): self.fact_pill(im, q["fact"], (t - T["t_rev"] - 0.25) / 0.35, y=L_["FACT"])
         if T["t_rev"] <= t < T["t_rev"] + 0.15:
             im.alpha_composite(Image.new("RGBA", (W, H), (120, 255, 170, int(70 * (1 - (t - T["t_rev"]) / 0.15)))))
         return im

@@ -95,6 +95,29 @@ def make_bg(h=H, top=(16, 20, 56), bot=(52, 18, 88)):
 
 BG = make_bg()
 
+# ---------------- photos (banque d'images Canva, rangées dans photos/<date>_<type>/) ----------------
+REPO = os.path.dirname(HERE)
+_pc = {}
+def photo(path, w, h, zoom=1.0, fy=0.5):
+    """Photo recadrée « cover » à w×h (zoom ≥ 1 pour un lent effet Ken Burns ; fy = point d'intérêt vertical 0-1)."""
+    k = (path, w, h, round(zoom, 3), fy)
+    if k in _pc: return _pc[k]
+    if path not in _pc:
+        full = path if os.path.isabs(path) else os.path.join(REPO, path)
+        if not os.path.exists(full): raise SystemExit(f"photo introuvable : {path}")
+        _pc[path] = Image.open(full).convert("RGB")
+    src = _pc[path]
+    sc = max(w / src.width, h / src.height) * zoom
+    cw, ch = w / sc, h / sc
+    x0 = (src.width - cw) / 2; y0 = min(max((src.height - ch) * fy, 0), src.height - ch)
+    im = src.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch)).convert("RGBA")
+    if zoom == 1.0: _pc[k] = im      # seules les versions fixes sont gardées en mémoire
+    return im
+
+def rounded(im, r):
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], r, fill=255)
+    out = im.copy(); out.putalpha(m); return out
+
 # ---------------- illustrations (emojis Noto Color Emoji, licence OFL : pas de crédit obligatoire) ----------------
 EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 _ec = {}

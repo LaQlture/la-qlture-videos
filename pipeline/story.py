@@ -8,7 +8,8 @@ CX = 500                   # centre de la zone sûre TikTok (x 110-890 : rognage
 SX0, SW = 110, 780         # zone sûre horizontale
 CARD_Y, CARD_W, CARD_H = 560, 780, 450
 CARD_HE, EMO, EMO_ZONE = 540, 220, 270   # carte avec illustration : emoji en haut, mot-clé en bas
-CAP_Y = 1150
+PH_W, PH_H = 780, 600                    # carte photo (vraie photo Canva) + mot-clé en pastille
+CAP_Y = 1220
 PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 204, 113), (231, 76, 60)]
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
           "histoire": "Abonne-toi : demain, une nouvelle histoire t'attend !"}
@@ -29,6 +30,12 @@ class Story:
         self.c, self.work = c, work
         self.segs = [dict(s) for s in c["segments"]]
         self.segs.append(dict(texte=DEMAIN[c.get("demain", "quiz")], carte="ABONNE-TOI", outro=True, emoji="🔔"))
+        # une photo reste affichée sur les segments suivants tant qu'aucune autre n'est donnée
+        last = None
+        for s in self.segs:
+            if s.get("outro"): break
+            if s.get("photo"): last = s["photo"]; s["photo_new"] = True
+            elif last and not s.get("emoji"): s["photo"] = last
 
     def voices(self):
         t = 0.3
@@ -45,6 +52,8 @@ class Story:
         for k, s in enumerate(self.segs):
             s["end"] = self.segs[k + 1]["start"] if k + 1 < len(self.segs) else self.total
             s["color"] = PALETTE[k % len(PALETTE)]
+            if s.get("photo"):   # début d'affichage de la photo (pour un zoom lent continu)
+                s["photo_t0"] = s["start"] if s.get("photo_new") or k == 0 else self.segs[k - 1]["photo_t0"]
 
     def timeline(self):
         # une scène par segment (durées arrondies à l'image)
@@ -57,6 +66,15 @@ class Story:
     # ---------- dessin ----------
     def card_img(self, s):
         txt = s["carte"].upper() if not s.get("keep_case") else s["carte"]
+        if s.get("photo"):   # pastille du mot-clé, posée à cheval sur le bas de la photo
+            f = font(60, "Black")
+            while _dummy.textlength(txt, font=f) > PH_W - 120 and f.size > 36: f = font(f.size - 4, "Black")
+            w = int(_dummy.textlength(txt, font=f) + 80)
+            im, pad = rr_image(w, 104, 52, s["color"], shadow=True)
+            d = ImageDraw.Draw(im)
+            d.text((pad + w / 2 + 3, pad + 56), txt, font=f, fill=(0, 0, 0, 90), anchor="mm")
+            d.text((pad + w / 2, pad + 53), txt, font=f, fill=WHITE, anchor="mm")
+            return im, pad
         col = s["color"]; ch = CARD_HE if s.get("emoji") else CARD_H
         top = EMO_ZONE if s.get("emoji") else 0          # zone réservée à l'illustration
         im, pad = rr_image(CARD_W, ch, 48, col, shadow=True)
@@ -113,7 +131,8 @@ class Story:
         self.header(im, t)
         ci, cp = card; p = 1.0 if k == 0 and t < 0.5 else (t - s["start"]) / 0.35
         float_y = 6 * math.sin(t * 2 * math.pi / 3.0)
-        paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
+        if s.get("photo"): self.draw_photo(im, s, t, ci, cp, p)
+        else: paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
         if s.get("emoji"):   # illustration : apparition « pop » puis léger balancement
             ep = 1.0 if k == 0 and t < 0.5 else (t - s["start"] - 0.12) / 0.4
             if ep > 0:
@@ -125,16 +144,32 @@ class Story:
         if s.get("outro"):
             if t > s["t0"] + 0.4:
                 lp = (t - s["t0"] - 0.4) / 0.35
-                btn, bp = cta_button("+ ABONNE-TOI", 640, 110, 52)
-                paste(im, btn, CX - 320 - bp, 1400 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
+                btn, bp = cta_button("+ ABONNE-TOI", 640, 100, 50)
+                paste(im, btn, CX - 320 - bp, 1430 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
         self.caption(im, s, t)
         # rappel visuel d'abonnement à mi-parcours (sans voix)
         mid = self.total * 0.5
         if mid <= t < mid + 3.2 and not s.get("outro"):
             lp = (t - mid) / 0.35; out = max(0, (t - mid - 2.8) / 0.4)
             btn, bp = cta_button("+ Abonne-toi pour la suite", 620, 84, 38)
-            paste(im, btn, CX - 310 - bp, 1400 - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
+            paste(im, btn, CX - 310 - bp, 1440 - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
         return im
+
+    _shadow = None
+    def draw_photo(self, im, s, t, pill, pp, p):
+        """Vraie photo plein cadre (zoom lent), apparition seulement quand la photo change."""
+        if Story._shadow is None:
+            sh, spad = rr_image(PH_W, PH_H, 44, (0, 0, 0, 0), shadow=True); Story._shadow = (sh, spad)
+        sh, spad = Story._shadow
+        zoom = min(1.0 + 0.012 * max(0.0, t - s["photo_t0"]), 1.18)
+        ph = rounded(photo(s["photo"], PH_W, PH_H, zoom=zoom, fy=s.get("photo_y", 0.5)), 44)
+        x, y = CX - PH_W // 2, CARD_Y - 15
+        if s.get("photo_new"):
+            a = min(1, p * 2); sc = 0.8 + 0.2 * ease_back(p)
+        else: a, sc = 1.0, 1.0
+        paste(im, sh, x - spad, y - spad, alpha=a, scale=sc)
+        paste(im, ph, x, y, alpha=a, scale=sc)
+        paste(im, pill, CX - pill.width // 2, y + PH_H - 62 - pp, alpha=min(1, p * 2), scale=0.6 + 0.4 * ease_back(p))
 
     def frame_fn(self, name):
         k = int(name[1:]); card = self.card_img(self.segs[k])
