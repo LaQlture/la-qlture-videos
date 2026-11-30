@@ -52,6 +52,22 @@ def wrap(text, f, maxw):
     lines.append(cur)
     return lines
 
+def balanced(text, f, maxw):
+    """Sous-titre sur 1 ligne, ou 2 lignes ÉQUILIBRÉES (jamais un mot isolé si on peut l'éviter)."""
+    words = wrap(text, f, 10 ** 6)[0].split(" ") if text.strip() else [""]
+    toks = []
+    for w in words:   # garde la ponctuation française collée au mot précédent
+        if toks and w in ("?", "!", ":", ";", "»"): toks[-1] += " " + w
+        else: toks.append(w)
+    if _dummy.textlength(text, font=f) <= maxw or len(toks) < 2: return [" ".join(toks)]
+    best = None
+    for i in range(1, len(toks)):
+        l1, l2 = " ".join(toks[:i]), " ".join(toks[i:])
+        w1, w2 = _dummy.textlength(l1, font=f), _dummy.textlength(l2, font=f)
+        cost = max(w1, w2) + (400 if (i == 1 or i == len(toks) - 1) and len(toks) >= 3 else 0)
+        if best is None or cost < best[0]: best = (cost, [l1, l2])
+    return best[1]
+
 def rr_image(w, h, r, fill, border=None, bw=0, shadow=False):
     """Rectangle arrondi anti-aliasé (rendu en 2x). Retourne (image RGBA, marge)."""
     s = 2; pad = 30 if shadow else 0
@@ -192,17 +208,38 @@ def _kokoro():
                     sess=ort.InferenceSession(os.path.join(KOKORO_DIR, "model.onnx"), providers=["CPUExecutionProvider"]))
     return _tts
 
+# Choix de la voix : pipeline/voix.txt contient « kokoro » (voix de femme d'origine) ou « piper:tom » / « piper:pierre »
+# (voix d'homme). Les modèles Piper sont téléchargés par setup.sh.
+PIPER = {"tom": ("vits-piper-fr_FR-tom-medium", None), "pierre": ("vits-piper-fr_FR-upmc-medium", 1)}
+_vf = os.path.join(HERE, "voix.txt")
+VOIX = os.environ.get("LAQLTURE_VOIX") or (open(_vf).read().strip() if os.path.exists(_vf) else "kokoro")
+_pv = {}
+
+def _piper_say(text, raw, speed):
+    import glob, wave
+    from piper import PiperVoice, SynthesisConfig
+    name = VOIX.split(":", 1)[1]; d, sid = PIPER[name]
+    if name not in _pv:
+        onnx = glob.glob(os.path.expanduser(f"~/.cache/laqlture/{d}/*.onnx"))
+        if not onnx: raise SystemExit(f"voix {name} absente : lancer bash pipeline/setup.sh")
+        _pv[name] = PiperVoice.load(onnx[0], config_path=onnx[0] + ".json")
+    with wave.open(raw, "wb") as w:
+        _pv[name].synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=sid, length_scale=1.0 / speed))
+
 def say(text, path, speed=1.1, sid=30):
     """Synthétise `text` en français, coupe les silences, écrit un wav 44.1 kHz mono. Retourne la durée."""
-    k = _kokoro()
     for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
-    ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
-    ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
-    audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
-                                 "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
     raw = path[:-4] + ".raw.wav"
-    import soundfile as sf
-    sf.write(raw, audio, 24000)
+    if VOIX.startswith("piper:"):
+        _piper_say(text, raw, speed)
+    else:
+        k = _kokoro()
+        ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
+        ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
+        audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
+                                     "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
+        import soundfile as sf
+        sf.write(raw, audio, 24000)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
                     "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100",
                     "-ac", "1", path], check=True)

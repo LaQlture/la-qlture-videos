@@ -15,16 +15,35 @@ PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 2
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
           "histoire": "Abonne-toi : demain, une nouvelle histoire t'attend !"}
 
-def chunks(text, maxc=20):
-    words, out, cur = text.split(), [], ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if len(t) <= maxc or not cur: cur = t
-        else: out.append(cur); cur = w
-    out.append(cur)
-    # évite un dernier morceau d'un seul petit mot
-    if len(out) > 1 and len(out[-1]) <= 4: out[-2] += " " + out.pop()
-    return out
+PETITS = {"le", "la", "les", "l'", "un", "une", "des", "de", "du", "d'", "à", "au", "aux", "en", "et", "ou",
+          "que", "qu'", "qui", "il", "elle", "ils", "on", "se", "sa", "son", "ses", "ce", "cet", "cette", "ne",
+          "n'", "pour", "par", "sur", "dans", "avec", "plus", "très", "est", "a", "mais", "si", "y", "leur", "leurs"}
+
+def chunks(text, maxc=18):
+    """Découpe une phrase en sous-titres courts (1 ligne le plus souvent) : coupe après la ponctuation,
+    ne termine jamais un morceau par un petit mot (le, de, un…), garde « … » et « ? ! : » collés,
+    et ne laisse jamais un petit mot tout seul."""
+    toks = []
+    for w in text.split():
+        if toks and (w in ("?", "!", ":", ";", "»", "».", "»,", "…") or toks[-1] == "«"): toks[-1] += " " + w
+        else: toks.append(w)
+    out, cur = [], []
+    L = lambda ws: len(" ".join(ws))
+    for w in toks:
+        if cur and L(cur + [w]) > maxc:
+            carry = []
+            while len(cur) > 1 and cur[-1].lower() in PETITS: carry.insert(0, cur.pop())
+            out.append(cur); cur = carry
+        cur.append(w)
+        if w[-1] in ",.:;!?…" and L(cur) >= 8: out.append(cur); cur = []
+    if cur: out.append(cur)
+    k = 0   # fusionne les morceaux trop maigres (un seul petit mot) avec leur voisin
+    while k < len(out):
+        if len(out) > 1 and L(out[k]) <= 7:
+            if k + 1 < len(out) and (k == 0 or L(out[k + 1]) <= L(out[k - 1])): out[k] += out.pop(k + 1); continue
+            if k > 0: out[k - 1] += out.pop(k); k -= 1; continue
+        k += 1
+    return [" ".join(c) for c in out]
 
 class Story:
     def __init__(self, c, work):
@@ -119,7 +138,11 @@ class Story:
             if s is not self.segs[0]: return
             cur = s["caps"][0]
         st, x = cur; p = 1.0 if t < 0.3 else (t - st) / 0.12
-        f = font(74, "Black"); lines = wrap(x, f, 700)
+        for size in (72, 66, 60):   # une seule ligne si possible (en réduisant un peu la taille)…
+            f = font(size, "Black")
+            if _dummy.textlength(x, font=f) <= 720: lines = [x]; break
+        else:                         # …sinon 2 lignes équilibrées
+            f = font(72, "Black"); lines = balanced(x, f, 720)
         bw = int(max(_dummy.textlength(l, font=f) for l in lines) + 70); bh = int(len(lines) * 90 + 40)
         box, bp = rr_image(bw, bh, 28, (10, 10, 30, 200))
         bd = ImageDraw.Draw(box)
@@ -191,7 +214,7 @@ class Story:
         tr = Track(self.total)
         for k, s in enumerate(self.segs):
             tr.add(tr.voice, load(f"{self.work}/s{k}.wav"), s["t0"])
-            if k > 0: tr.add(tr.sfx, WHOOSH, s["start"], 0.12)
+            # pas de bruitage entre les images (demandé : trop agaçant)
             tr.add(tr.sfx, POP, s["start"] + 0.12, 0.15)
         tr.add(tr.sfx, DING, self.segs[-1]["t0"] + 0.4, 0.2)
         mixdown(tr, wav, music_gain=0.5, soft=True)

@@ -251,11 +251,11 @@ class Quiz:
         for name, dur in tl:
             if name == "intro": tr.add(tr.voice, load(f"{self.work}/intro.wav"), t0 + 0.2)
             elif name in ("mid", "outro"):
-                tr.add(tr.sfx, WHOOSH, t0, 0.25); tr.add(tr.voice, load(f"{self.work}/{name}.wav"), t0 + 0.3)
+                tr.add(tr.voice, load(f"{self.work}/{name}.wav"), t0 + 0.3)
                 if name == "outro": tr.add(tr.sfx, DING, t0 + 1.2, 0.25)
             else:
                 i = int(name[1:]); T = self.q_timing(i)
-                tr.add(tr.sfx, WHOOSH, t0, 0.25); tr.add(tr.voice, load(f"{self.work}/q{i}.wav"), t0 + T["t_voice"])
+                tr.add(tr.voice, load(f"{self.work}/q{i}.wav"), t0 + T["t_voice"])
                 for k in range(3): tr.add(tr.sfx, TICK if k % 2 == 0 else TOCK, t0 + T["t_cd"] + k, 0.5)
                 tr.add(tr.sfx, DING, t0 + T["t_rev"], 0.45); tr.add(tr.voice, load(f"{self.work}/a{i}.wav"), t0 + T["t_ans"])
             t0 += dur
