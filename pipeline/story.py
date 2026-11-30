@@ -8,8 +8,9 @@ CX = 500                   # centre de la zone sûre TikTok (x 110-890 : rognage
 SX0, SW = 110, 780         # zone sûre horizontale
 CARD_Y, CARD_W, CARD_H = 560, 780, 450
 CARD_HE, EMO, EMO_ZONE = 540, 220, 270   # carte avec illustration : emoji en haut, mot-clé en bas
-PH_W, PH_H = 780, 600                    # carte photo (vraie photo Canva) + mot-clé en pastille
-CAP_Y = 1220
+PB_Y0, PB_H = 520, 1180                  # photo plein écran (toute la largeur), sous l'en-tête
+PILL_Y, CAP_YP = 1150, 1285              # mot-clé et sous-titres posés PAR-DESSUS le bas de la photo
+CAP_Y = 1200
 PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 204, 113), (231, 76, 60)]
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
           "histoire": "Abonne-toi : demain, une nouvelle histoire t'attend !"}
@@ -68,7 +69,7 @@ class Story:
         txt = s["carte"].upper() if not s.get("keep_case") else s["carte"]
         if s.get("photo"):   # pastille du mot-clé, posée à cheval sur le bas de la photo
             f = font(60, "Black")
-            while _dummy.textlength(txt, font=f) > PH_W - 120 and f.size > 36: f = font(f.size - 4, "Black")
+            while _dummy.textlength(txt, font=f) > SW - 60 and f.size > 36: f = font(f.size - 4, "Black")
             w = int(_dummy.textlength(txt, font=f) + 80)
             im, pad = rr_image(w, 104, 52, s["color"], shadow=True)
             d = ImageDraw.Draw(im)
@@ -124,15 +125,15 @@ class Story:
         bd = ImageDraw.Draw(box)
         for k, ln in enumerate(lines):
             bd.text((bp + bw / 2, bp + 20 + 45 + k * 90), ln, font=f, fill=YELLOW, anchor="mm")
-        paste(im, box, CX - bw // 2 - bp, CAP_Y - bp, scale=0.92 + 0.08 * ease_back(p))
+        paste(im, box, CX - bw // 2 - bp, (CAP_YP if s.get("photo") else CAP_Y) - bp, scale=0.92 + 0.08 * ease_back(p))
 
     def draw(self, k, t_local, card):
         s = self.segs[k]; t = s["start"] + t_local; im = BG.copy()
-        self.header(im, t)
         ci, cp = card; p = 1.0 if k == 0 and t < 0.5 else (t - s["start"]) / 0.35
         float_y = 6 * math.sin(t * 2 * math.pi / 3.0)
-        if s.get("photo"): self.draw_photo(im, s, t, ci, cp, p)
-        else: paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
+        if s.get("photo"): self.draw_photo(im, k, t, ci, cp, p)
+        self.header(im, t)
+        if not s.get("photo"): paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
         if s.get("emoji"):   # illustration : apparition « pop » puis léger balancement
             ep = 1.0 if k == 0 and t < 0.5 else (t - s["start"] - 0.12) / 0.4
             if ep > 0:
@@ -145,31 +146,36 @@ class Story:
             if t > s["t0"] + 0.4:
                 lp = (t - s["t0"] - 0.4) / 0.35
                 btn, bp = cta_button("+ ABONNE-TOI", 640, 100, 50)
-                paste(im, btn, CX - 320 - bp, 1430 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
+                paste(im, btn, CX - 320 - bp, 1440 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
         self.caption(im, s, t)
         # rappel visuel d'abonnement à mi-parcours (sans voix)
         mid = self.total * 0.5
         if mid <= t < mid + 3.2 and not s.get("outro"):
             lp = (t - mid) / 0.35; out = max(0, (t - mid - 2.8) / 0.4)
             btn, bp = cta_button("+ Abonne-toi pour la suite", 620, 84, 38)
-            paste(im, btn, CX - 310 - bp, 1440 - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
+            paste(im, btn, CX - 310 - bp, (600 if s.get("photo") else 1440) - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
         return im
 
-    _shadow = None
-    def draw_photo(self, im, s, t, pill, pp, p):
-        """Vraie photo plein cadre (zoom lent), apparition seulement quand la photo change."""
-        if Story._shadow is None:
-            sh, spad = rr_image(PH_W, PH_H, 44, (0, 0, 0, 0), shadow=True); Story._shadow = (sh, spad)
-        sh, spad = Story._shadow
-        zoom = min(1.0 + 0.012 * max(0.0, t - s["photo_t0"]), 1.18)
-        ph = rounded(photo(s["photo"], PH_W, PH_H, zoom=zoom, fy=s.get("photo_y", 0.5)), 44)
-        x, y = CX - PH_W // 2, CARD_Y - 15
-        if s.get("photo_new"):
-            a = min(1, p * 2); sc = 0.8 + 0.2 * ease_back(p)
-        else: a, sc = 1.0, 1.0
-        paste(im, sh, x - spad, y - spad, alpha=a, scale=sc)
-        paste(im, ph, x, y, alpha=a, scale=sc)
-        paste(im, pill, CX - pill.width // 2, y + PH_H - 62 - pp, alpha=min(1, p * 2), scale=0.6 + 0.4 * ease_back(p))
+    _fade = None
+    def photo_layer(self, seg, t):
+        """Photo pleine largeur avec zoom lent, bords haut/bas fondus dans le fond, légèrement assombrie."""
+        if Story._fade is None:
+            a = np.ones(PB_H)
+            a[:60] = np.linspace(0, 1, 60); a[-260:] = np.linspace(1, 0, 260) ** 1.4
+            Story._fade = Image.fromarray((np.repeat(a[:, None], W, axis=1) * 255).astype(np.uint8), "L")
+        zoom = min(1.0 + 0.010 * max(0.0, t - seg["photo_t0"]), 1.15)
+        ph = photo(seg["photo"], W, PB_H, zoom=zoom, fy=seg.get("photo_y", 0.5))
+        ph = Image.alpha_composite(ph, Image.new("RGBA", ph.size, (8, 6, 24, 55)))   # assombrit un peu : texte lisible
+        ph.putalpha(Story._fade)
+        return ph
+
+    def draw_photo(self, im, k, t, pill, pp, p):
+        s = self.segs[k]; prev = self.segs[k - 1] if k > 0 else None
+        a_new = 1.0 if (not s.get("photo_new") or k == 0) else min(1.0, (t - s["start"]) / 0.45)
+        if a_new < 1 and prev is not None and prev.get("photo"):   # fondu enchaîné entre deux photos
+            im.alpha_composite(self.photo_layer(prev, t), (0, PB_Y0))
+        paste(im, self.photo_layer(s, t), 0, PB_Y0, alpha=a_new)
+        paste(im, pill, CX - pill.width // 2 - pp, PILL_Y - pp, alpha=min(1, p * 2), scale=0.6 + 0.4 * ease_back(p))
 
     def frame_fn(self, name):
         k = int(name[1:]); card = self.card_img(self.segs[k])
