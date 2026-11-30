@@ -55,7 +55,7 @@ Règles :
 ```json
 {
  "type": "histoire", "date": "AAAA-MM-JJ", "numero": 5, "demain": "quiz",
- "titre": "Titre (≤ 45 caractères, pour l'historique : il n'est PAS affiché dans la vidéo)",
+ "titre": "Titre (≤ 45 caractères) affiché en haut de la vidéo à côté de « HISTOIRE #N » : il intrigue SANS dévoiler la chute",
  "segments": [
   {"texte": "Tu savais que la statue de la Liberté n'a pas toujours été verte ?", "carte": "Pas verte ?!", "image": "File:Xxx.jpg"},
   {"texte": "D'abord, elle est française !", "carte": "Made in France"},
@@ -73,6 +73,10 @@ Règles :
   ❌ « Tu savais que la Joconde a été volée… et que c'est ce vol qui l'a rendue célèbre ? » (tout est dit dès la 1re seconde)
   Sa `carte` pose la question (« Pas verte ?! »), elle ne donne pas la réponse ;
 - **le 2e segment apporte une 2e surprise avant 5 s** (ex. « D'abord, elle est française ! ») ;
+- **le titre** est affiché pendant toute la vidéo : il doit donner envie sans révéler la fin.
+  ✅ « Le secret de la statue de la Liberté »  ❌ « La statue de la Liberté n'était pas verte » ;
+- sous-titres : découpés automatiquement aux endroits naturels (jamais une ligne qui finit par « de », « la »,
+  « pour »…). Écrire des phrases simples avec de la ponctuation (virgules) aide à bien les couper ;
 - sujets à privilégier : **un truc que tout le monde connaît + un secret** (monument, objet du quotidien,
   marque célèbre, expression française, invention…) ;
 - **images** : au moins **5 segments** avec une vraie photo/gravure d'archive, dont le **1er segment** obligatoirement.
@@ -133,4 +137,4 @@ Terminer par un court résumé, pour chacune des 2 vidéos : numéro (Quiz #N / 
   1re réponse vers 4 s, compte à rebours 2 s (facile/moyen) ou 3 s (difficile/expert), ≈ 70-80 s au total,
   fin = barème + « Partage ce quiz à un pote » (le partage est l'un des signaux les plus forts pour TikTok).
 - Histoire statue de la Liberté (accroche-question) : 12,4 s regardées ; Joconde (accroche qui dévoile tout) : 5,8 s.
-  D'où : accroche-question, 2e surprise avant 5 s, plus de titre affiché, vraies images.
+  D'où : accroche-question, 2e surprise avant 5 s, titre qui intrigue sans dévoiler, vraies images.

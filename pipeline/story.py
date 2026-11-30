@@ -1,5 +1,5 @@
 """Vidéo « Histoire racontée » : un sujet raconté phrase par phrase, photo d'archive (Wikimedia Commons) ou carte
-mot-clé + sous-titres synchronisés. Le titre n'est PAS affiché (il dévoilerait la chute) : seulement « HISTOIRE #N »."""
+mot-clé + sous-titres synchronisés. En haut : « HISTOIRE #N » + le titre (qui ne doit pas dévoiler la chute)."""
 import math, os, re
 from PIL import Image, ImageDraw, ImageOps
 from common import *
@@ -14,16 +14,66 @@ PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 2
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
           "histoire": "Abonne-toi : demain, une nouvelle histoire t'attend !"}
 
-def chunks(text, maxc=20):
-    words, out, cur = text.split(), [], ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if len(t) <= maxc or not cur: cur = t
-        else: out.append(cur); cur = w
-    out.append(cur)
-    # évite un dernier morceau d'un seul petit mot
-    if len(out) > 1 and len(out[-1]) <= 4: out[-2] += " " + out.pop()
+# petits mots qui ne doivent jamais finir un sous-titre ni une ligne (ils annoncent la suite)
+WEAK = set("""de d' du des la le les l' un une à au aux et ou en pour par sur sous dans avec sans chez vers
+que qu' qui dont où ne n' se s' ce c' cet cette ces son sa ses leur leurs mon ma mes ton ta tes notre votre
+il elle ils elles on je j' tu nous vous y est a très plus moins si mais car donc comme""".split())
+
+def _weak(w):
+    w = w.lower().strip("«»\"“”(),")
+    return w in WEAK or (len(w) >= 2 and w[-1] in "'’" and w[:-1] + "'" in WEAK)
+
+def _ends_phrase(w):
+    return w.rstrip("»\"”)").endswith((",", ".", ";", ":", "!", "?", "…"))
+
+NBSP = "\u00a0"
+def tokens(text):
+    """Mots, en gardant collés les guillemets et la ponctuation française (« mot », mot ?) avec une espace insécable."""
+    text = re.sub(r"«\s+", "«" + NBSP, text); text = re.sub(r"\s+([»?!:;])", NBSP + r"\1", text)
+    return [w for w in text.split(" ") if w]
+
+def _cap(w): return w.lstrip("«" + NBSP)[:1].isupper()
+
+def chunks(text, maxc=30, minc=12):
+    """Découpe une phrase en sous-titres (≤ 2 lignes) aux endroits naturels :
+    après la ponctuation si possible, jamais après un petit mot (« de », « la », « pour »…)."""
+    words = tokens(text); out = []; i = 0
+    while i < len(words):
+        j = i; length = 0; best = None
+        while j < len(words) and (length + len(words[j]) + (1 if j > i else 0) <= maxc or j == i):
+            length += len(words[j]) + (1 if j > i else 0); j += 1
+            if length >= minc and _ends_phrase(words[j - 1]): best = j   # coupe à la ponctuation
+        if j >= len(words): end = len(words)
+        elif best: end = best
+        else:
+            end = j
+            # ne pas finir sur « de », « la »… ni couper un nombre de son unité (« 2,4 | millimètres »)
+            # ni séparer un nom propre en deux (« Saint | Mary's »)
+            while end - 1 > i and (_weak(words[end - 1]) or re.fullmatch(r"\d+([.,]\d+)?", words[end - 1])
+                                   or (_cap(words[end - 1]) and _cap(words[end]) and end - 1 > i + 1)): end -= 1
+            if len(" ".join(words[i:end])) < 8: end = j                      # jamais un sous-titre minuscule
+        out.append(" ".join(words[i:end])); i = end
+    # pas de dernier morceau minuscule : on le recolle au précédent
+    if len(out) > 1 and len(out[-1]) <= 10:
+        last = out.pop(); out[-1] += " " + last
     return out
+
+def balanced_lines(text, f, maxw, strict=True):
+    """1 ou 2 lignes équilibrées ; la 1re ligne ne finit jamais sur un petit mot et aucune ligne n'a un mot seul.
+    strict : renvoie None si la seule coupe possible est mauvaise (on essaie alors une police plus petite)."""
+    if _dummy.textlength(text, font=f) <= maxw: return [text]
+    words = tokens(text); best = None
+    for k in range(1, len(words)):
+        l1, l2 = " ".join(words[:k]), " ".join(words[k:])
+        w1, w2 = _dummy.textlength(l1, font=f), _dummy.textlength(l2, font=f)
+        if max(w1, w2) > maxw: continue
+        name = _cap(words[k - 1]) and _cap(words[k])          # ne pas couper « Louis | Béroud »
+        num = bool(re.fullmatch(r"\d+([.,]\d+)?", words[k - 1]))                   # ni « 2,4 | mm »
+        cost = abs(w1 - w2) + (10000 if _weak(words[k - 1]) else 0) + (5000 if (k == 1 and len(words[0]) <= 5) or (k == len(words) - 1 and len(words[-1]) <= 5) else 0) \
+            + (3000 if name else 0) + (3000 if num else 0)
+        if best is None or cost < best[0]: best = (cost, [l1, l2])
+    if not best or (strict and best[0] >= 3000): return None
+    return best[1]
 
 class Story:
     def __init__(self, c, work):
@@ -46,7 +96,10 @@ class Story:
             s["t0"] = t; s["start"] = t - (0.3 if k == 0 else 0.15)
             t += s["dur"] + (0.32 if not s.get("outro") else 0)
             # sous-titres : morceaux répartis au prorata du nombre de caractères
-            cs = chunks(s["texte"]); w = [len(x) + 2 for x in cs]; tot = sum(w); acc = s["t0"]
+            # durée d'affichage de chaque sous-titre ≈ temps que met la voix à le dire (lettres + pauses de ponctuation)
+            cs = chunks(s["texte"])
+            w = [len(x) + (6 if x.rstrip("»\"”").endswith((".", "!", "?", "…")) else 3 if _ends_phrase(x) else 1) for x in cs]
+            tot = sum(w); acc = s["t0"]
             s["caps"] = []
             for x, ww in zip(cs, w):
                 s["caps"].append((acc, x)); acc += s["dur"] * ww / tot
@@ -90,7 +143,13 @@ class Story:
         lab = f"HISTOIRE #{self.num}"; f = font(34, "Black"); pw = int(d.textlength(lab, font=f) + 50)
         pill, _ = rr_image(pw, 58, 29, YELLOW); im.alpha_composite(pill, (60, 160))
         d.text((60 + pw / 2, 190), lab, font=f, fill=(25, 20, 40), anchor="mm")
-        d.text((60 + pw + 20, 190), "la.qlture", font=font(34, "Bold"), fill=SOFT, anchor="lm")
+        # titre de l'histoire à droite du numéro (1 ligne, sinon 2 lignes plus petites)
+        x0 = 60 + pw + 22; maxw = 940 - x0; title = self.c.get("titre", "")
+        for size, lines_max in ((38, 1), (34, 1), (30, 2), (27, 2)):
+            ft = font(size, "Black"); lines = balanced_lines(title, ft, maxw, strict=False) or wrap(title, ft, maxw)
+            if len(lines) <= lines_max and all(d.textlength(l, font=ft) <= maxw for l in lines): break
+        lines = lines[:2]; lh = ft.size * 1.15; y0 = 190 - lh * (len(lines) - 1) / 2
+        for k, ln in enumerate(lines): d.text((x0, y0 + k * lh), ln, font=ft, fill=WHITE, anchor="lm")
         y = 245
         d.rounded_rectangle([60, y, 940, y + 12], 6, fill=(255, 255, 255, 45))
         d.rounded_rectangle([60, y, 60 + 880 * min(1, t / self.total), y + 12], 6, fill=YELLOW)
@@ -130,12 +189,16 @@ class Story:
             if s is not self.segs[0]: return
             cur = s["caps"][0]
         st, x = cur; p = 1.0 if t < 0.3 else (t - st) / 0.12
-        f = font(78, "Black"); lines = wrap(x, f, 840)
-        bw = int(max(_dummy.textlength(l, font=f) for l in lines) + 70); bh = int(len(lines) * 94 + 40)
+        for size in (78, 72, 66, 60, 56):
+            f = font(size, "Black"); lines = balanced_lines(x, f, 840, strict=size > 56)
+            if lines: break
+        else: lines = wrap(x, f, 840)
+        lh = int(f.size * 1.2)
+        bw = int(max(_dummy.textlength(l, font=f) for l in lines) + 70); bh = int(len(lines) * lh + 40)
         box, bp = rr_image(bw, bh, 28, (10, 10, 30, 200))
         bd = ImageDraw.Draw(box)
         for k, ln in enumerate(lines):
-            bd.text((bp + bw / 2, bp + 20 + 47 + k * 94), ln, font=f, fill=YELLOW, anchor="mm")
+            bd.text((bp + bw / 2, bp + 20 + lh / 2 + k * lh), ln, font=f, fill=YELLOW, anchor="mm")
         paste(im, box, CX - bw // 2 - bp, CAP_Y - bp, scale=0.92 + 0.08 * ease_back(p))
 
     def draw(self, k, t_local, card):
