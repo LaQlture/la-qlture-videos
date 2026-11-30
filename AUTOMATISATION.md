@@ -8,7 +8,8 @@ Objectif : fabriquer les **2 vidéos du jour** et les programmer sur TikTok via 
 (Depuis le 29/11/2026 : 2 vidéos par jour. Depuis le 01/12/2026 : histoire à 12 h 30 et quiz à 19 h 30,
 nouveau format décidé après l'analyse des stats du 30/11 — voir « Pourquoi ce format » en bas.)
 
-**Numérotation** : chaque vidéo porte un numéro par type (« Quiz #6 », « Histoire #5 »), affiché à l'écran
+**Numérotation** : chaque vidéo porte un numéro par type (« Quiz n°6 », « Histoire n°5 » — avec « n° », **jamais « #6 »**,
+que TikTok prendrait pour un hashtag), affiché à l'écran
 et au début de la légende, pour retrouver facilement les vidéos dans les analyses. Numéro = plus grand numéro
 du même type dans `historique.md` + 1 (champ `"numero"` du JSON, obligatoire).
 
@@ -35,7 +36,7 @@ En cas de doute sur un fait : le retirer ou le remplacer.
    "opts": ["Vénus", "Mars", "Jupiter"], "ans": 1, "tts_ans": "Mars !"},
   {"level": "DIFFICILE", "q": "…", "opts": ["…","…","…"], "ans": 2, "tts_ans": "…", "fact": "Anecdote courte (≤ 32 caractères)"}
  ],
- "legende": "Quiz #6 🧠 Seuls les vrais cerveaux font 10/10 ! 0-4 débutant · 5-7 cultivé · 8-9 génie · 10 légende. Partage à un pote pour voir s'il fait mieux que toi 👇 #quiz #culturegenerale #quizz #testtesconnaissances #apprendresurtiktok"
+ "legende": "Quiz n°6 🧠 Seuls les vrais cerveaux font 10/10 ! 0-4 débutant · 5-7 cultivé · 8-9 génie · 10 légende. Partage à un pote pour voir s'il fait mieux que toi 👇 #quiz #culturegenerale #quizz #testtesconnaissances #apprendresurtiktok"
 }
 ```
 Règles :
@@ -43,7 +44,7 @@ Règles :
 - **question 1 = une question piège** : elle a l'air facile mais beaucoup de gens se trompent (ex. capitale de
   l'Australie → Canberra et non Sydney ; nombre de pattes d'une araignée…). C'est elle qui accroche : elle est à
   l'écran dès la 1re image (pas d'écran titre) et sa réponse tombe vers 4 s. Question 1 courte (≤ 50 caractères) ;
-- la légende commence **toujours** par « Quiz #N », reprend l'accroche, le barème, l'appel au **partage**,
+- la légende commence **toujours** par « Quiz n°N », reprend l'accroche, le barème, l'appel au **partage**,
   et 5 hashtags maximum ;
 - 3 choix, **une seule** bonne réponse indiscutable ; `ans` = 0 (A), 1 (B) ou 2 (C), à varier ;
 - question ≤ 70 caractères, chaque choix ≤ 18 caractères ;
@@ -55,14 +56,14 @@ Règles :
 ```json
 {
  "type": "histoire", "date": "AAAA-MM-JJ", "numero": 5, "demain": "quiz",
- "titre": "Titre (≤ 45 caractères) affiché en haut de la vidéo à côté de « HISTOIRE #N » : il intrigue SANS dévoiler la chute",
+ "titre": "Titre (≤ 45 caractères) affiché en haut de la vidéo à côté de « HISTOIRE N°N » : il intrigue SANS dévoiler la chute",
  "segments": [
   {"texte": "Tu savais que la statue de la Liberté n'a pas toujours été verte ?", "carte": "Pas verte ?!", "image": "File:Xxx.jpg"},
   {"texte": "D'abord, elle est française !", "carte": "Made in France"},
   {"texte": "Phrase lue par la voix et affichée en sous-titres.", "carte": "1889", "image": "File:Yyy.jpg"},
   {"texte": "Texte affiché avec « guillemets » et 6 000 km.", "tts": "Texte lu sans guillemets, six mille kilomètres.", "carte": "6 000 km"}
  ],
- "legende": "Histoire #5 — phrase d'accroche (question, sans dévoiler la chute) + « Partage-la à quelqu'un qui ne le savait pas 👇 » + 5 hashtags max (#culturegenerale #histoire #lesavaistu …)"
+ "legende": "Histoire n°5 — phrase d'accroche (question, sans dévoiler la chute) + « Partage-la à quelqu'un qui ne le savait pas 👇 » + 5 hashtags max (#culturegenerale #histoire #lesavaistu …)"
 }
 ```
 Règles :
@@ -95,10 +96,10 @@ Règles :
 bash pipeline/setup.sh                      # installe les outils + la voix (≈ 2 min la 1re fois)
 python3 pipeline/make.py contenu/<date>_<type>.json
 ```
-- `LÉGENDE : …` → corriger la légende : elle doit commencer par « Quiz #N » / « Histoire #N » et avoir **5 hashtags maximum** (limite TikTok).
+- `LÉGENDE : …` → corriger la légende : elle doit commencer par « Quiz n°N » / « Histoire n°N » et avoir **5 hashtags maximum** (limite TikTok).
 - `TROP COURT` → ajouter du contenu (segments ou détails) et relancer. Minimum 62 s (monétisation TikTok).
 - Ouvrir l'image de contrôle indiquée (`verif.jpg`) avec l'outil Read et vérifier : texte lisible, rien ne déborde
-  des cartes, pas de faute, numéro « #N » correct, photos bien affichées (histoire). Corriger le JSON et relancer si besoin.
+  des cartes, pas de faute, numéro « n°N » correct, photos bien affichées (histoire). Corriger le JSON et relancer si besoin.
 - Histoire : la ligne `images : X / Y téléchargées` doit montrer au moins 5 images ; sinon remplacer les images
   en échec (une image en échec est remplacée par une carte texte, la vidéo reste valable).
 
@@ -129,7 +130,7 @@ répond 200 (`curl -sIL`).
 ## 6. En cas de problème
 Ne jamais programmer une vidéo défectueuse ou un contenu non vérifié. Si une étape échoue après une nouvelle tentative,
 s'arrêter et envoyer un message clair à l'utilisateur (ce qui a échoué, ce qui reste à faire).
-Terminer par un court résumé, pour chacune des 2 vidéos : numéro (Quiz #N / Histoire #N), sujet, durée, heure de publication.
+Terminer par un court résumé, pour chacune des 2 vidéos : numéro (Quiz n°N / Histoire n°N), sujet, durée, heure de publication.
 
 ## Pourquoi ce format (analyse des stats du 30/11/2026)
 - Les vidéos plafonnent à ~500 vues puis meurent en 24 h : TikTok ne les pousse pas plus loin car on les quitte trop vite.

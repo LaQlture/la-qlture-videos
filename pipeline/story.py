@@ -1,5 +1,5 @@
 """Vidéo « Histoire racontée » : un sujet raconté phrase par phrase, photo d'archive (Wikimedia Commons) ou carte
-mot-clé + sous-titres synchronisés. En haut : « HISTOIRE #N » + le titre (qui ne doit pas dévoiler la chute)."""
+mot-clé + sous-titres synchronisés. En haut : « HISTOIRE N°N » + le titre (qui ne doit pas dévoiler la chute)."""
 import math, os, re
 from PIL import Image, ImageDraw, ImageOps
 from common import *
@@ -140,7 +140,7 @@ class Story:
 
     def header(self, im, t):
         d = ImageDraw.Draw(im)
-        lab = f"HISTOIRE #{self.num}"; f = font(34, "Black"); pw = int(d.textlength(lab, font=f) + 50)
+        lab = f"HISTOIRE N°{self.num}"; f = font(34, "Black"); pw = int(d.textlength(lab, font=f) + 50)
         pill, _ = rr_image(pw, 58, 29, YELLOW); im.alpha_composite(pill, (60, 160))
         d.text((60 + pw / 2, 190), lab, font=f, fill=(25, 20, 40), anchor="mm")
         # titre de l'histoire à droite du numéro (1 ligne, sinon 2 lignes plus petites)

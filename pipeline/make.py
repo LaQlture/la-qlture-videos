@@ -16,13 +16,14 @@ def _render(args):
     return name
 
 def check_legende(c):
-    """La description TikTok doit commencer par « Quiz #N » / « Histoire #N » et avoir 5 hashtags maximum (limite TikTok)."""
+    """La description TikTok doit commencer par « Quiz n°N » / « Histoire n°N » (jamais « #N », que TikTok prendrait
+    pour un hashtag) et avoir 5 hashtags maximum (limite TikTok)."""
     import re
     leg = c.get("legende", ""); n = c.get("numero")
-    attendu = f"{'Quiz' if c['type'] == 'quiz' else 'Histoire'} #{n}"
+    attendu = f"{'Quiz' if c['type'] == 'quiz' else 'Histoire'} n°{n}"
     if not leg.startswith(attendu):
         raise SystemExit(f"LÉGENDE : elle doit commencer par « {attendu} » (actuellement : {leg[:40]!r})")
-    tags = re.findall(r"#\w+", leg[len(attendu):])
+    tags = re.findall(r"#\w+", leg)   # tout « # » compte comme hashtag pour TikTok : d'où « n°6 » et pas « #6 »
     if len(tags) > 5:
         raise SystemExit(f"LÉGENDE : {len(tags)} hashtags, TikTok en accepte 5 maximum ({' '.join(tags)})")
     if len(leg) > 2000:

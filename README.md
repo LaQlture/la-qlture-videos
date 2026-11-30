@@ -1,6 +1,6 @@
 # la.qlture — vidéos TikTok
 
-Vidéos de culture générale publiées chaque jour : **histoire** à 12 h 30 et **quiz** à 19 h 30 (numérotées « Histoire #N » / « Quiz #N »).
+Vidéos de culture générale publiées chaque jour : **histoire** à 12 h 30 et **quiz** à 19 h 30 (numérotées « Histoire n°N » / « Quiz n°N »).
 
 - `videos/` : les vidéos finales (lues par Buffer via leur lien public)
 - `contenu/` : le texte de chaque vidéo (JSON)

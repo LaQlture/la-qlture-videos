@@ -89,7 +89,7 @@ class Quiz:
         pill, _ = rr_image(int(tw + 60), 64, 32, LEVELS[level])
         if i == 1:
             # 1re image de la vidéo : numéro du quiz + accroche défi, pas d'écran titre
-            d.text((CX0, 182), f"QUIZ #{self.num}  ·  QUESTION 1/10", font=font(36, "Bold"), fill=(200, 200, 255), anchor="lm")
+            d.text((CX0, 182), f"QUIZ N°{self.num}  ·  QUESTION 1/10", font=font(36, "Bold"), fill=(200, 200, 255), anchor="lm")
             base.alpha_composite(pill, (int(CX0 + CW - tw - 60), 150))
             d.text((CX0 + CW - (tw + 60) / 2, 183), level, font=fl, fill=(20, 20, 30), anchor="mm")
             for (txt, y, size, col) in ((ACCROCHE[0], 252, 64, WHITE), (ACCROCHE[1], 318, 74, YELLOW)):
@@ -103,7 +103,7 @@ class Quiz:
         nw = d.textlength(f"{i}", font=font(60, "Black"))
         d.text((CX0 + qw + nw + 6, 220), "/10", font=font(40, "Bold"), fill=(200, 200, 255), anchor="lm")
         sw = d.textlength("/10", font=font(40, "Bold"))
-        d.text((CX0 + qw + nw + sw + 30, 220), f"·  QUIZ #{self.num}", font=font(32, "Bold"), fill=(170, 170, 230), anchor="lm")
+        d.text((CX0 + qw + nw + sw + 30, 220), f"·  QUIZ N°{self.num}", font=font(32, "Bold"), fill=(170, 170, 230), anchor="lm")
         base.alpha_composite(pill, (int(CX0 + CW - tw - 60), 183))
         d.text((CX0 + CW - (tw + 60) / 2, 216), level, font=fl, fill=(20, 20, 30), anchor="mm")
         self.progress(d, i, 285, 14)
@@ -181,7 +181,7 @@ class Quiz:
         big = Image.new("RGBA", (1000, 200), (0, 0, 0, 0))
         ImageDraw.Draw(big).text((500, 100), "C'EST FINI !", font=font(120, "Black"), fill=YELLOW, anchor="mm")
         paste(im, big, cx - 500, 250, scale=max(0.05, 0.6 + 0.4 * p))
-        d.text((cx, 500), f"Quiz #{self.num} · ton score ?", font=font(64, "Black"), fill=WHITE, anchor="mm")
+        d.text((cx, 500), f"Quiz n°{self.num} · ton score ?", font=font(64, "Black"), fill=WHITE, anchor="mm")
         cols = [LEVELS["EXPERT"], LEVELS["DIFFICILE"], LEVELS["MOYEN"], LEVELS["FACILE"]]
         for k, ((s_, n), c) in enumerate(zip(BAREME, cols)):
             ts = 0.35 + 0.15 * k
