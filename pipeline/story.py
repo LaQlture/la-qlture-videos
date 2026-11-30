@@ -1,11 +1,14 @@
-"""Vidéo « Histoire racontée » : un sujet raconté phrase par phrase, carte mot-clé + sous-titres synchronisés."""
+"""Vidéo « Histoire racontée » : un sujet raconté phrase par phrase, photo d'archive (Wikimedia Commons) ou carte
+mot-clé + sous-titres synchronisés. Le titre n'est PAS affiché (il dévoilerait la chute) : seulement « HISTOIRE #N »."""
 import math, os, re
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from common import *
 from common import _dummy
+import images
 
 CX = W // 2 - 30           # centre décalé à gauche (icônes TikTok à droite)
-CARD_Y, CARD_W, CARD_H = 470, 880, 470
+CARD_Y, CARD_W, CARD_H = 400, 880, 470
+IMG_Y, IMG_W, IMG_H, ZOOM = 300, 880, 680, 1.08
 CAP_Y = 1110
 PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 204, 113), (231, 76, 60)]
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
@@ -25,10 +28,18 @@ def chunks(text, maxc=20):
 class Story:
     def __init__(self, c, work):
         self.c, self.work = c, work
+        self.num = c.get("numero")
+        assert self.num, "il manque le champ « numero » (numéro de l'histoire, voir historique.md)"
         self.segs = [dict(s) for s in c["segments"]]
         self.segs.append(dict(texte=DEMAIN[c.get("demain", "quiz")], carte="ABONNE-TOI", outro=True))
 
     def voices(self):
+        n_img = 0
+        for s in self.segs:
+            if s.get("image"):
+                s["img"], s["credit"] = images.fetch(s["image"], self.work)
+                n_img += bool(s["img"])
+        print(f"images : {n_img} / {sum(1 for s in self.segs if s.get('image'))} téléchargées", flush=True)
         t = 0.3
         for k, s in enumerate(self.segs):
             s["dur"] = say(s.get("tts", s["texte"]), os.path.join(self.work, f"s{k}.wav"))
@@ -76,14 +87,40 @@ class Story:
 
     def header(self, im, t):
         d = ImageDraw.Draw(im)
-        pill, _ = rr_image(250, 58, 29, YELLOW); im.alpha_composite(pill, (60, 150))
-        d.text((185, 180), "HISTOIRE", font=font(34, "Black"), fill=(25, 20, 40), anchor="mm")
-        d.text((330, 180), "la.qlture", font=font(34, "Bold"), fill=SOFT, anchor="lm")
-        f = font(50, "Black"); lines = wrap(self.c["titre"], f, 880)[:2]
-        for k, ln in enumerate(lines): d.text((60, 260 + k * 62), ln, font=f, fill=WHITE, anchor="lm")
-        y = 260 + len(lines) * 62 + 10
+        lab = f"HISTOIRE #{self.num}"; f = font(34, "Black"); pw = int(d.textlength(lab, font=f) + 50)
+        pill, _ = rr_image(pw, 58, 29, YELLOW); im.alpha_composite(pill, (60, 160))
+        d.text((60 + pw / 2, 190), lab, font=f, fill=(25, 20, 40), anchor="mm")
+        d.text((60 + pw + 20, 190), "la.qlture", font=font(34, "Bold"), fill=SOFT, anchor="lm")
+        y = 245
         d.rounded_rectangle([60, y, 940, y + 12], 6, fill=(255, 255, 255, 45))
         d.rounded_rectangle([60, y, 60 + 880 * min(1, t / self.total), y + 12], 6, fill=YELLOW)
+
+    # ---------- photo d'archive ----------
+    def photo_assets(self, s):
+        src = Image.open(s["img"]).convert("RGB")
+        big = ImageOps.fit(src, (int(IMG_W * ZOOM), int(IMG_H * ZOOM)), Image.LANCZOS, centering=(0.5, 0.4))
+        frame, fp = rr_image(IMG_W, IMG_H, 40, (20, 20, 40), shadow=True)
+        mask = Image.new("L", (IMG_W, IMG_H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, IMG_W - 1, IMG_H - 1], 40, fill=255)
+        txt = s["carte"].upper(); size = 72
+        while _dummy.textlength(txt, font=font(size, "Black")) > IMG_W - 140 and size > 40: size -= 4
+        f = font(size, "Black"); tw = _dummy.textlength(txt, font=f)
+        pill, pp = rr_image(int(tw + 80), size + 50, (size + 50) // 2, s["color"], shadow=True)
+        ImageDraw.Draw(pill).text((pp + (tw + 80) / 2, pp + (size + 50) / 2 + 3), txt, font=f, fill=WHITE, anchor="mm")
+        return dict(big=big, frame=frame, fp=fp, mask=mask, pill=pill, pp=pp)
+
+    def draw_photo(self, im, s, P, t, p):
+        z = 1 + (ZOOM - 1) * min(1, max(0, (t - s["start"]) / max(s["end"] - s["start"], 0.5)))
+        bw, bh = P["big"].size; cw, ch = bw / z, bh / z
+        box = ((bw - cw) / 2, (bh - ch) / 2 * 0.8, (bw + cw) / 2, (bh - ch) / 2 * 0.8 + ch)
+        ph = P["big"].resize((IMG_W, IMG_H), Image.BILINEAR, box=box).convert("RGBA"); ph.putalpha(P["mask"])
+        layer = P["frame"].copy(); layer.alpha_composite(ph, (P["fp"], P["fp"]))
+        sc = 0.85 + 0.15 * ease_back(p)
+        paste(im, layer, CX - IMG_W // 2 - P["fp"], IMG_Y - P["fp"], alpha=min(1, p * 2), scale=sc)
+        if p > 0.3:
+            lp = (p - 0.3) / 0.7; pw = P["pill"].width
+            paste(im, P["pill"], CX - pw // 2, IMG_Y + IMG_H - 70 - P["pp"], alpha=min(1, lp * 2), scale=0.8 + 0.2 * ease_back(lp))
+        if s.get("credit"):
+            ImageDraw.Draw(im).text((CX, IMG_Y + IMG_H + 55), s["credit"][:70], font=font(22, "SemiBold"), fill=(200, 200, 230, 170), anchor="mm")
 
     def caption(self, im, s, t):
         cur = None
@@ -104,9 +141,13 @@ class Story:
     def draw(self, k, t_local, card):
         s = self.segs[k]; t = s["start"] + t_local; im = BG.copy()
         self.header(im, t)
-        ci, cp = card; p = 1.0 if k == 0 and t < 0.5 else (t - s["start"]) / 0.35
-        float_y = 6 * math.sin(t * 2 * math.pi / 3.0)
-        paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
+        p = 1.0 if k == 0 and t < 0.5 else (t - s["start"]) / 0.35
+        if s.get("img"):
+            self.draw_photo(im, s, card, t, p)
+        else:
+            ci, cp = card
+            float_y = 6 * math.sin(t * 2 * math.pi / 3.0)
+            paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
         if s.get("outro"):
             if t > s["t0"] + 0.4:
                 lp = (t - s["t0"] - 0.4) / 0.35
@@ -124,7 +165,8 @@ class Story:
         return im
 
     def frame_fn(self, name):
-        k = int(name[1:]); card = self.card_img(self.segs[k])
+        k = int(name[1:]); s = self.segs[k]
+        card = self.photo_assets(s) if s.get("img") else self.card_img(s)
         return lambda t: self.draw(k, t, card)
 
     def check_frames(self):
