@@ -95,6 +95,7 @@ Règles :
 bash pipeline/setup.sh                      # installe les outils + la voix (≈ 2 min la 1re fois)
 python3 pipeline/make.py contenu/<date>_<type>.json
 ```
+- `LÉGENDE : …` → corriger la légende : elle doit commencer par « Quiz #N » / « Histoire #N » et avoir **5 hashtags maximum** (limite TikTok).
 - `TROP COURT` → ajouter du contenu (segments ou détails) et relancer. Minimum 62 s (monétisation TikTok).
 - Ouvrir l'image de contrôle indiquée (`verif.jpg`) avec l'outil Read et vérifier : texte lisible, rien ne déborde
   des cartes, pas de faute, numéro « #N » correct, photos bien affichées (histoire). Corriger le JSON et relancer si besoin.

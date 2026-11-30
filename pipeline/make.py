@@ -15,6 +15,20 @@ def _render(args):
     encode(path, dur, OBJ.frame_fn(name))
     return name
 
+def check_legende(c):
+    """La description TikTok doit commencer par « Quiz #N » / « Histoire #N » et avoir 5 hashtags maximum (limite TikTok)."""
+    import re
+    leg = c.get("legende", ""); n = c.get("numero")
+    attendu = f"{'Quiz' if c['type'] == 'quiz' else 'Histoire'} #{n}"
+    if not leg.startswith(attendu):
+        raise SystemExit(f"LÉGENDE : elle doit commencer par « {attendu} » (actuellement : {leg[:40]!r})")
+    tags = re.findall(r"#\w+", leg[len(attendu):])
+    if len(tags) > 5:
+        raise SystemExit(f"LÉGENDE : {len(tags)} hashtags, TikTok en accepte 5 maximum ({' '.join(tags)})")
+    if len(leg) > 2000:
+        raise SystemExit("LÉGENDE : trop longue")
+    print(f"légende OK : « {attendu} », {len(tags)} hashtags", flush=True)
+
 def main(src):
     global OBJ
     c = json.load(open(src))
@@ -26,6 +40,7 @@ def main(src):
         from story import Story; OBJ = Story(c, work)
     else:
         raise SystemExit("type inconnu : " + c["type"])
+    check_legende(c)
     t = time.time()
     OBJ.voices()
     tl = OBJ.timeline(); total = sum(d for _, d in tl)
