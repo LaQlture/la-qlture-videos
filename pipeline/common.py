@@ -95,6 +95,33 @@ def make_bg(h=H, top=(16, 20, 56), bot=(52, 18, 88)):
 
 BG = make_bg()
 
+# ---------------- illustrations (emojis Noto Color Emoji, licence OFL : pas de crédit obligatoire) ----------------
+EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+_ec = {}
+def emoji_img(e, size, angle=0, shadow=True):
+    """Emoji en couleur, net, carré `size` px (+ ombre portée), éventuellement incliné."""
+    k = (e, size, angle, shadow)
+    if k in _ec: return _ec[k]
+    if not os.path.exists(EMOJI_FONT):
+        raise SystemExit("police d'emojis manquante : lancer bash pipeline/setup.sh")
+    f = ImageFont.truetype(EMOJI_FONT, 109)          # police bitmap : taille unique 109
+    raw = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(raw).text((100, 100), e, font=f, embedded_color=True, anchor="mm")
+    bb = raw.getbbox()
+    if not bb: raise SystemExit(f"emoji non rendu : {e!r}")
+    raw = raw.crop(bb); sc = size / max(raw.size)
+    raw = raw.resize((max(1, int(raw.width * sc)), max(1, int(raw.height * sc))), Image.LANCZOS)
+    pad = int(size * 0.18); im = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    ox, oy = pad + (size - raw.width) // 2, pad + (size - raw.height) // 2
+    if shadow:
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((0, 0, 0, 120), (ox, oy + int(size * 0.05)), raw.getchannel("A"))
+        im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(size * 0.04)))
+    im.alpha_composite(raw, (ox, oy))
+    if angle: im = im.rotate(angle, resample=Image.BICUBIC, expand=True)
+    _ec[k] = im
+    return im
+
 def cta_button(text, w, h, size):
     btn, bp = rr_image(w, h, h // 2, (255, 44, 85), shadow=True)
     ImageDraw.Draw(btn).text((bp + w / 2, bp + h / 2 + 2), text, font=font(size, "Black"), fill=WHITE, anchor="mm")

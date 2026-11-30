@@ -6,9 +6,11 @@ from common import *
 from common import _dummy
 
 L = "ABC"
-CX0, CW = 60, 880          # garde la colonne d'icônes TikTok à droite libre
-QY, QH = 370, 360
-OY, OH, OG = 790, 150, 28
+CX0, CW = 110, 780         # zone sûre TikTok (x 110-890 : rognage téléphone + icônes à droite)
+QY, QH = 420, 320
+OY, OH, OG = 785, 140, 24
+CXM = CX0 + CW // 2        # centre horizontal de la zone sûre
+STK, STK_X, STK_Y = 170, CX0 + CW - 40, QY - 8   # sticker illustré (emoji) de la question
 
 INTRO_TTS = "Dix questions de culture générale, de plus en plus dures. Compte tes points !"
 MID_TTS = "Tu es à la moitié ! Si tu aimes ces quiz, abonne-toi : il y a une nouvelle vidéo chaque jour. Allez, la suite est plus dure !"
@@ -77,16 +79,16 @@ class Quiz:
 
     def header(self, base, i, level):
         d = ImageDraw.Draw(base)
-        d.text((CX0, 215), "QUESTION", font=font(40, "Bold"), fill=(200, 200, 255), anchor="lm")
+        d.text((CX0, 300), "QUESTION", font=font(40, "Bold"), fill=(200, 200, 255), anchor="lm")
         qw = d.textlength("QUESTION ", font=font(40, "Bold"))
-        d.text((CX0 + qw, 215), f"{i}", font=font(60, "Black"), fill=WHITE, anchor="lm")
+        d.text((CX0 + qw, 300), f"{i}", font=font(60, "Black"), fill=WHITE, anchor="lm")
         nw = d.textlength(f"{i}", font=font(60, "Black"))
-        d.text((CX0 + qw + nw + 6, 220), "/10", font=font(40, "Bold"), fill=(200, 200, 255), anchor="lm")
+        d.text((CX0 + qw + nw + 6, 305), "/10", font=font(40, "Bold"), fill=(200, 200, 255), anchor="lm")
         fl = font(36, "Black"); tw = d.textlength(level, font=fl)
         pill, _ = rr_image(int(tw + 60), 64, 32, LEVELS[level])
-        base.alpha_composite(pill, (int(CX0 + CW - tw - 60), 183))
-        d.text((CX0 + CW - (tw + 60) / 2, 216), level, font=fl, fill=(20, 20, 30), anchor="mm")
-        self.progress(d, i, 285, 14)
+        base.alpha_composite(pill, (int(CX0 + CW - tw - 60), 268))
+        d.text((CX0 + CW - (tw + 60) / 2, 301), level, font=fl, fill=(20, 20, 30), anchor="mm")
+        self.progress(d, i, 362, 14)
 
     def progress(self, d, done, y, h):
         seg = (CW - 9 * 10) / 10
@@ -104,17 +106,25 @@ class Quiz:
         im = im.resize((size, size), Image.LANCZOS); dd = ImageDraw.Draw(im)
         sc = 1 + 0.25 * max(0, 1 - (t_in % 1.0) / 0.25)
         dd.text((size / 2, size / 2 + 3), str(max(n, 1)), font=font(int(78 * sc), "Black"), fill=WHITE, anchor="mm")
-        base.alpha_composite(im, (W // 2 - 50 - size // 2, 1430 - size // 2))
+        base.alpha_composite(im, (CXM - size // 2, 1385 - size // 2))
 
     def fact_pill(self, base, text, p):
         f = font(44, "Bold"); tw = _dummy_len(text, f); w = int(tw + 80)
         im, pad = rr_image(w, 96, 48, YELLOW)
         ImageDraw.Draw(im).text((pad + w / 2, pad + 50), text, font=f, fill=(25, 20, 40), anchor="mm")
-        paste(base, im, W // 2 - 50 - w // 2 - pad, 1385 - pad, alpha=ease_out(p), scale=0.85 + 0.15 * ease_back(p))
+        paste(base, im, CXM - w // 2 - pad, 1322 - pad, alpha=ease_out(p), scale=0.85 + 0.15 * ease_back(p))
 
     def draw_q(self, i, t, A, T):
         q = self.Q[i - 1]; im = BG.copy(); self.header(im, i, q["level"])
         paste(im, A["q"], CX0 - A["qpad"], QY - A["qpad"] + (1 - ease_out(t / 0.3)) * 60, alpha=min(1, t / 0.2), scale=0.9 + 0.1 * ease_back(t / 0.35))
+        if q.get("emoji"):   # illustration en « sticker » sur le coin haut-droit de la question
+            ep = (t - 0.25) / 0.4
+            if ep > 0:
+                ang = 10 + int(round(5 * math.sin(t * 2 * math.pi / 2.0)))
+                ei = emoji_img(q["emoji"], STK, angle=ang)
+                pop = 0.12 * max(0.0, math.sin(min(max(t - T["t_rev"], 0) / 0.4, 1) * math.pi)) if t >= T["t_rev"] else 0
+                paste(im, ei, STK_X - ei.width // 2, STK_Y - ei.height // 2, alpha=min(1, ep * 2),
+                      scale=max(0.05, (0.3 + 0.7 * ease_back(ep)) * (1 + pop)))
         for k in range(3):
             ts = 0.45 + 0.15 * k
             if t < ts: continue
@@ -131,7 +141,7 @@ class Quiz:
         return im
 
     def draw_intro(self, t):
-        im = BG.copy(); d = ImageDraw.Draw(im); cx = W // 2 - 30
+        im = BG.copy(); d = ImageDraw.Draw(im); cx = CXM
         pill, _ = rr_image(520, 76, 38, ACCENT); im.alpha_composite(pill, (cx - 260, 300))
         d.text((cx, 339), "QUIZ CULTURE G", font=font(40, "Black"), fill=WHITE, anchor="mm")
         big = Image.new("RGBA", (1000, 360), (0, 0, 0, 0)); bd = ImageDraw.Draw(big)
@@ -151,7 +161,7 @@ class Quiz:
         return im
 
     def draw_mid(self, t):
-        im = BG.copy(); d = ImageDraw.Draw(im); cx = W // 2 - 30; p = ease_back(t / 0.4)
+        im = BG.copy(); d = ImageDraw.Draw(im); cx = CXM; p = ease_back(t / 0.4)
         big = Image.new("RGBA", (1000, 220), (0, 0, 0, 0)); bd = ImageDraw.Draw(big)
         bd.text((500, 70), "TU ES À LA", font=font(70, "Black"), fill=WHITE, anchor="mm")
         bd.text((500, 165), "MOITIÉ !", font=font(120, "Black"), fill=YELLOW, anchor="mm")
@@ -175,7 +185,7 @@ class Quiz:
         return im
 
     def draw_outro(self, t):
-        im = BG.copy(); d = ImageDraw.Draw(im); cx = W // 2 - 30; p = ease_back(t / 0.4)
+        im = BG.copy(); d = ImageDraw.Draw(im); cx = CXM; p = ease_back(t / 0.4)
         big = Image.new("RGBA", (1000, 200), (0, 0, 0, 0))
         ImageDraw.Draw(big).text((500, 100), "C'EST FINI !", font=font(120, "Black"), fill=YELLOW, anchor="mm")
         paste(im, big, cx - 500, 300, scale=max(0.05, 0.6 + 0.4 * p))
@@ -190,10 +200,10 @@ class Quiz:
             paste(im, card, cx - 380 - cp + (1 - ease_out(lp)) * 300, 680 + k * 140 - cp, alpha=min(1, lp * 1.5))
         if t > 1.2:
             lp = (t - 1.2) / 0.35
-            d.text((cx, 1300), "Dis-le en commentaire !", font=font(60, "Black"), fill=WHITE, anchor="mm")
+            d.text((cx, 1270), "Dis-le en commentaire !", font=font(60, "Black"), fill=WHITE, anchor="mm")
             btn, bp = cta_button("+ ABONNE-TOI", 640, 110, 52)
-            paste(im, btn, cx - 320 - bp, 1380 - bp, alpha=min(1, lp * 2), scale=0.8 + 0.2 * ease_back(lp))
-            d.text((cx, 1540), "Nouvelle vidéo chaque jour", font=font(40, "SemiBold"), fill=SOFT, anchor="mm")
+            paste(im, btn, cx - 320 - bp, 1335 - bp, alpha=min(1, lp * 2), scale=0.8 + 0.2 * ease_back(lp))
+            d.text((cx, 1490), "Nouvelle vidéo chaque jour", font=font(40, "SemiBold"), fill=SOFT, anchor="mm")
         return im
 
     def frame_fn(self, name):
