@@ -1,0 +1,71 @@
+{
+ "type": "histoire",
+ "date": "2026-11-30",
+ "titre": "La pénicilline, née d'un labo mal rangé",
+ "demain": "quiz",
+ "segments": [
+  {
+   "texte": "Tu savais que l'un des médicaments les plus importants de l'histoire est né… d'un labo mal rangé ?",
+   "carte": "Un labo en désordre"
+  },
+  {
+   "texte": "Londres, été 1928. Le médecin écossais Alexander Fleming part en vacances.",
+   "carte": "Londres, 1928"
+  },
+  {
+   "texte": "Avant de partir, il laisse sur sa paillasse des boîtes où poussent des bactéries : des staphylocoques.",
+   "carte": "Boîtes oubliées"
+  },
+  {
+   "texte": "Le 3 septembre, il rentre à l'hôpital Saint Mary's et examine ses boîtes, une par une.",
+   "tts": "Le trois septembre, il rentre à l'hôpital Saint Mary's et examine ses boîtes, une par une.",
+   "carte": "3 septembre 1928"
+  },
+  {
+   "texte": "Sur l'une d'elles, une moisissure a poussé. Une simple contamination, en apparence…",
+   "carte": "Une moisissure"
+  },
+  {
+   "texte": "Mais Fleming remarque un détail : autour de la moisissure, les bactéries ne poussent plus !",
+   "carte": "Bactéries tuées !"
+  },
+  {
+   "texte": "Cette moisissure, un Penicillium, fabrique une substance capable de tuer les bactéries.",
+   "carte": "Penicillium"
+  },
+  {
+   "texte": "Fleming l'appelle « pénicilline ». Mais elle est instable, et il n'arrive pas à la purifier.",
+   "tts": "Fleming l'appelle pénicilline. Mais elle est instable, et il n'arrive pas à la purifier.",
+   "carte": "Pénicilline"
+  },
+  {
+   "texte": "Il abandonne presque ses recherches. Pendant dix ans, sa découverte reste dans l'ombre.",
+   "carte": "10 ans d'oubli"
+  },
+  {
+   "texte": "En 1939, à Oxford, une équipe menée par Howard Florey et Ernst Chain reprend ses travaux.",
+   "carte": "Oxford, 1939"
+  },
+  {
+   "texte": "En mai 1940, ils infectent huit souris. Seules les quatre qui reçoivent de la pénicilline survivent !",
+   "carte": "4 souris sauvées"
+  },
+  {
+   "texte": "En pleine guerre mondiale, les Américains et les Britanniques lancent alors une production massive.",
+   "carte": "Production massive"
+  },
+  {
+   "texte": "Et en juin 1944, des millions de doses sont prêtes pour soigner les blessés du Débarquement.",
+   "carte": "Débarquement 1944"
+  },
+  {
+   "texte": "En 1945, Fleming, Florey et Chain reçoivent ensemble le prix Nobel de médecine.",
+   "carte": "Prix Nobel 1945"
+  },
+  {
+   "texte": "La pénicilline a sauvé des millions de vies… grâce à un savant qui avait laissé traîner ses boîtes. Et toi, ton bureau, il est rangé ?",
+   "carte": "Merci le désordre !"
+  }
+ ],
+ "legende": "En 1928, une moisissure dans un labo mal rangé a changé l'histoire de la médecine 🦠 Tu connaissais la découverte de la pénicilline ? #culturegenerale #histoire #science #penicilline #lesavaistu #apprendresurtiktok #fyp"
+}

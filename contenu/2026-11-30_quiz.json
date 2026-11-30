@@ -1,0 +1,87 @@
+{
+ "type": "quiz",
+ "date": "2026-11-30",
+ "demain": "histoire",
+ "questions": [
+  {
+   "level": "FACILE",
+   "q": "Quelle est la capitale de l'Italie ?",
+   "opts": ["Milan", "Rome", "Naples"],
+   "ans": 1,
+   "tts_ans": "Rome !"
+  },
+  {
+   "level": "FACILE",
+   "q": "De quelle couleur est une émeraude ?",
+   "opts": ["Rouge", "Bleue", "Verte"],
+   "ans": 2,
+   "tts_ans": "verte !"
+  },
+  {
+   "level": "FACILE",
+   "q": "Combien de pattes a un insecte ?",
+   "opts": ["4", "6", "8"],
+   "ans": 1,
+   "tts_ans": "six pattes !",
+   "fact": "8 pattes, c'est une araignée"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Qui a écrit « Le Corbeau et le Renard » ?",
+   "tts_q": "Qui a écrit Le Corbeau et le Renard ?",
+   "opts": ["La Fontaine", "Molière", "Racine"],
+   "ans": 0,
+   "tts_ans": "Jean de La Fontaine !",
+   "fact": "Publiée en 1668"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quel organe produit l'insuline ?",
+   "opts": ["Le foie", "Les reins", "Le pancréas"],
+   "ans": 2,
+   "tts_ans": "le pancréas !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quelle ville s'appelait Lutèce dans l'Antiquité ?",
+   "opts": ["Lyon", "Paris", "Marseille"],
+   "ans": 1,
+   "tts_ans": "Paris !",
+   "fact": "Marseille, c'était Massalia"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Quelle est la capitale de la Nouvelle-Zélande ?",
+   "opts": ["Wellington", "Auckland", "Christchurch"],
+   "ans": 0,
+   "tts_ans": "Wellington !",
+   "fact": "Auckland est la plus peuplée"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Qui a peint « Le Radeau de la Méduse » ?",
+   "tts_q": "Qui a peint Le Radeau de la Méduse ?",
+   "opts": ["Delacroix", "David", "Géricault"],
+   "ans": 2,
+   "tts_ans": "Théodore Géricault !",
+   "fact": "Exposé au Salon de 1819"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Quel est le plus petit os du corps humain ?",
+   "opts": ["Le marteau", "L'étrier", "L'enclume"],
+   "ans": 1,
+   "tts_ans": "l'étrier !",
+   "fact": "Il se trouve dans l'oreille"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Quel est le pays le plus peuplé d'Afrique ?",
+   "opts": ["Nigeria", "Égypte", "Éthiopie"],
+   "ans": 0,
+   "tts_ans": "le Nigeria !",
+   "fact": "Plus de 200 millions d'habitants"
+  }
+ ],
+ "legende": "Tu fais combien sur 10 ? 🧠 Dis ton score en commentaire 👇 #quiz #culturegenerale #quizz #apprendresurtiktok #culture #testtesconnaissances #fyp"
+}

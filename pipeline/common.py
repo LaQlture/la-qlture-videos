@@ -34,7 +34,15 @@ def ease_back(x):
 
 _dummy = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 def wrap(text, f, maxw):
-    words, lines, cur = text.split(), [], ""
+    # colle la ponctuation française isolée (« ? ! : ; ») au mot précédent et « au suivant :
+    # évite un « ? » ou un « » » seul sur une ligne
+    words = []
+    for w in text.split():
+        if words and w in ("?", "!", ":", ";", "»", "» ?", "»,", "».") or (words and words[-1] in ("«",)):
+            words[-1] += " " + w
+        else:
+            words.append(w)
+    lines, cur = [], ""
     for w in words:
         t = (cur + " " + w).strip()
         if _dummy.textlength(t, font=f) <= maxw: cur = t
