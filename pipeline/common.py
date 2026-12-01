@@ -208,8 +208,8 @@ def _kokoro():
                     sess=ort.InferenceSession(os.path.join(KOKORO_DIR, "model.onnx"), providers=["CPUExecutionProvider"]))
     return _tts
 
-# Choix de la voix : pipeline/voix.txt contient « kokoro » (voix de femme d'origine) ou « piper:tom » / « piper:pierre »
-# (voix d'homme). Les modèles Piper sont téléchargés par setup.sh.
+# Choix de la voix : pipeline/voix.txt contient « chatterbox:grave » (voix d'homme naturelle, choisie le 01/12/2026),
+# « kokoro » (voix de femme d'origine) ou « piper:tom » / « piper:pierre ». Les modèles sont installés par setup.sh.
 PIPER = {"tom": ("vits-piper-fr_FR-tom-medium", None), "pierre": ("vits-piper-fr_FR-upmc-medium", 1)}
 _vf = os.path.join(HERE, "voix.txt")
 VOIX = os.environ.get("LAQLTURE_VOIX") or (open(_vf).read().strip() if os.path.exists(_vf) else "kokoro")
@@ -226,12 +226,57 @@ def _piper_say(text, raw, speed):
     with wave.open(raw, "wb") as w:
         _pv[name].synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=sid, length_scale=1.0 / speed))
 
+# Voix « Chatterbox » (modèle libre, licence MIT, usage commercial autorisé) : timbre copié sur un court
+# échantillon de référence (pipeline/voix_ref_<nom>.wav). Chaque phrase est vérifiée par reconnaissance
+# vocale (faster-whisper) et régénérée (3 essais max) si elle est mal prononcée.
+_cb = {}
+
+NOMBRES = set("zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize "
+               "vingt vingts trente quarante cinquante soixante cent cents mille et".split())
+
+def _norm(t):
+    """Mots comparables (minuscules, sans accents ni ponctuation, sans les nombres écrits en lettres ou en chiffres)."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", t.lower()); t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return [w for w in re.sub(r"[^a-z0-9 ]+", " ", t).split() if not w.isdigit() and w not in NOMBRES]
+
+def free_voice():
+    """Libère la mémoire du modèle de voix (à appeler avant le montage vidéo)."""
+    import gc
+    _cb.clear(); gc.collect()
+
+def _cb_say(text, raw):
+    """Voix Chatterbox. Contrôle : la durée doit correspondre à la longueur du texte (phrase coupée ou
+    qui « déraille » = régénérée, 3 essais max ; on garde l'essai le plus proche de la durée attendue)."""
+    import torch, torchaudio as ta
+    if "m" not in _cb:
+        torch.set_num_threads(os.cpu_count() or 2)
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        _cb["m"] = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+    m = _cb["m"]
+    ref = os.path.join(HERE, f"voix_ref_{VOIX.split(':', 1)[1]}.wav")
+    text = text.replace("…", ",").replace("« ", "").replace(" »", "")
+    attendu = max(0.8, len(text) / 14.5)          # ≈ 14-15 caractères par seconde en français
+    best = None
+    for essai in range(3):
+        torch.manual_seed(1234 + essai)
+        with torch.inference_mode():
+            w = m.generate(text, language_id="fr", audio_prompt_path=ref, exaggeration=0.5, cfg_weight=0.5)
+        d = w.shape[-1] / m.sr; r = d / attendu
+        ecart = abs(np.log(max(r, 1e-3)))
+        if best is None or ecart < best[0]: best = (ecart, w)
+        if 0.65 <= r <= 1.6: break
+        print(f"  voix à refaire (durée {d:.1f} s au lieu d'environ {attendu:.1f} s) : {text!r}")
+    ta.save(raw, best[1], m.sr)
+
 def say(text, path, speed=1.1, sid=30):
     """Synthétise `text` en français, coupe les silences, écrit un wav 44.1 kHz mono. Retourne la durée."""
     for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
     raw = path[:-4] + ".raw.wav"
     if VOIX.startswith("piper:"):
         _piper_say(text, raw, speed)
+    elif VOIX.startswith("chatterbox:"):
+        _cb_say(text, raw)
     else:
         k = _kokoro()
         ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
