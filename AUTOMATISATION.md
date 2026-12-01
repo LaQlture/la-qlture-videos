@@ -50,6 +50,12 @@ Règles :
 - question ≤ 70 caractères, chaque choix ≤ 18 caractères ;
 - `tts_ans` = ce que la voix dit après « Réponse X : » (écrire les symboles en lettres : « a, u » pour Au) ;
 - `fact` facultatif (≤ 32 caractères), surtout pour les questions DIFFICILE/EXPERT ;
+- **photo-réponse** (nouvelle mise en page validée) : pour chaque question, champ `"image": "File:…"` (Wikimedia Commons,
+  cherchée et vérifiée comme pour les histoires) qui montre la RÉPONSE ; un « ? » est affiché pendant la question et la
+  photo apparaît avec la bonne réponse. Elle est recadrée en bandeau 780×250 : vérifier le cadrage et, si le sujet est
+  coupé, ajouter `"photo_y": 0.2` (0 = haut, 1 = bas). Préférer domaine public / CC0 (le crédit s'affiche tout seul) ;
+- `tts_q` facultatif : texte lu à la place de la question (ex. « la lettre double v » pour W, « Jeux olympiques » pour JO) ;
+  éviter les mots rares que la voix prononce mal (ex. « Nymphéas ») ;
 - thèmes variés (géographie, sciences, histoire, art, animaux, sport, langue française…).
 
 ### Histoire → `contenu/<date>_histoire.json`

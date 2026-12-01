@@ -14,7 +14,8 @@
    ],
    "ans": 1,
    "tts_ans": "cent seize ans !",
-   "fact": "De 1337 à 1453"
+   "fact": "De 1337 à 1453",
+   "image": "File:Battle of Agincourt, from 'Vigils of Charles VII'.jpg"
   },
   {
    "level": "FACILE",
@@ -25,7 +26,8 @@
     "Italie"
    ],
    "ans": 2,
-   "tts_ans": "en Italie !"
+   "tts_ans": "en Italie !",
+   "image": "File:The Duomo and Tower of Pisa at sunrise.jpg"
   },
   {
    "level": "FACILE",
@@ -36,7 +38,8 @@
     "30"
    ],
    "ans": 0,
-   "tts_ans": "quarante-cinq minutes !"
+   "tts_ans": "quarante-cinq minutes !",
+   "image": "File:Soccer ball on grass.jpg"
   },
   {
    "level": "MOYEN",
@@ -47,7 +50,8 @@
     "Le Niger"
    ],
    "ans": 1,
-   "tts_ans": "le Nil !"
+   "tts_ans": "le Nil !",
+   "image": "File:Nile River in space.jpg"
   },
   {
    "level": "MOYEN",
@@ -58,7 +62,9 @@
     "Edgar Degas"
    ],
    "ans": 1,
-   "tts_ans": "Auguste Rodin !"
+   "tts_ans": "Auguste Rodin !",
+   "image": "File:The Thinker, Rodin.jpg",
+   "photo_y": 0.2
   },
   {
    "level": "MOYEN",
@@ -70,7 +76,9 @@
    ],
    "ans": 1,
    "tts_ans": "la chauve-souris !",
-   "fact": "Les autres ne font que planer"
+   "fact": "Les autres ne font que planer",
+   "image": "File:Haeckel Chiroptera.jpg",
+   "photo_y": 0.3
   },
   {
    "level": "DIFFICILE",
@@ -82,7 +90,8 @@
    ],
    "ans": 0,
    "tts_ans": "l'algèbre !",
-   "fact": "De l'arabe al-jabr"
+   "fact": "De l'arabe al-jabr",
+   "image": "File:Bodleian MS. Huntington 214 roll332 frame36.jpg"
   },
   {
    "level": "DIFFICILE",
@@ -94,7 +103,8 @@
    ],
    "ans": 2,
    "tts_ans": "l'Antarctique !",
-   "fact": "Un désert… glacé !"
+   "fact": "Un désert… glacé !",
+   "image": "File:Antarctica landscape (53107252158).jpg"
   },
   {
    "level": "EXPERT",
@@ -107,7 +117,8 @@
    "ans": 0,
    "tts_ans": "le tungstène !",
    "fact": "W comme wolfram",
-   "tts_q": "Quel élément chimique a pour symbole la lettre double v ?"
+   "tts_q": "Quel élément chimique a pour symbole la lettre double v ?",
+   "image": "File:Tungsten rod with oxidized surface, 80 grams.jpg"
   },
   {
    "level": "EXPERT",
@@ -120,7 +131,8 @@
    "ans": 1,
    "tts_ans": "en 1900 !",
    "fact": "1ers JO avec des femmes",
-   "tts_q": "En quelle année Paris a-t-il accueilli ses premiers Jeux olympiques ?"
+   "tts_q": "En quelle année Paris a-t-il accueilli ses premiers Jeux olympiques ?",
+   "image": "File:Paris 1900 - Cycling - Participants in the bicycleenclosure.jpg"
   }
  ],
  "legende": "Quiz n°6 🧠 Seuls les vrais cerveaux font 10/10 ! La 1re question piège presque tout le monde… 0-4 débutant · 5-7 cultivé · 8-9 génie · 10 légende. Partage à un pote pour voir s'il fait mieux que toi 👇 #quiz #culturegenerale #quizz #testtesconnaissances #apprendresurtiktok"

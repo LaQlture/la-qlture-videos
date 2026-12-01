@@ -52,6 +52,22 @@ def wrap(text, f, maxw):
     lines.append(cur)
     return lines
 
+def balanced(text, f, maxw):
+    """Sous-titre sur 1 ligne, ou 2 lignes ÉQUILIBRÉES (jamais un mot isolé si on peut l'éviter)."""
+    words = wrap(text, f, 10 ** 6)[0].split(" ") if text.strip() else [""]
+    toks = []
+    for w in words:   # garde la ponctuation française collée au mot précédent
+        if toks and w in ("?", "!", ":", ";", "»"): toks[-1] += " " + w
+        else: toks.append(w)
+    if _dummy.textlength(text, font=f) <= maxw or len(toks) < 2: return [" ".join(toks)]
+    best = None
+    for i in range(1, len(toks)):
+        l1, l2 = " ".join(toks[:i]), " ".join(toks[i:])
+        w1, w2 = _dummy.textlength(l1, font=f), _dummy.textlength(l2, font=f)
+        cost = max(w1, w2) + (400 if (i == 1 or i == len(toks) - 1) and len(toks) >= 3 else 0)
+        if best is None or cost < best[0]: best = (cost, [l1, l2])
+    return best[1]
+
 def rr_image(w, h, r, fill, border=None, bw=0, shadow=False):
     """Rectangle arrondi anti-aliasé (rendu en 2x). Retourne (image RGBA, marge)."""
     s = 2; pad = 30 if shadow else 0
@@ -94,6 +110,56 @@ def make_bg(h=H, top=(16, 20, 56), bot=(52, 18, 88)):
     return im
 
 BG = make_bg()
+
+# ---------------- photos (banque d'images Canva, rangées dans photos/<date>_<type>/) ----------------
+REPO = os.path.dirname(HERE)
+_pc = {}
+def photo(path, w, h, zoom=1.0, fy=0.5):
+    """Photo recadrée « cover » à w×h (zoom ≥ 1 pour un lent effet Ken Burns ; fy = point d'intérêt vertical 0-1)."""
+    k = (path, w, h, round(zoom, 3), fy)
+    if k in _pc: return _pc[k]
+    if path not in _pc:
+        full = path if os.path.isabs(path) else os.path.join(REPO, path)
+        if not os.path.exists(full): raise SystemExit(f"photo introuvable : {path}")
+        _pc[path] = Image.open(full).convert("RGB")
+    src = _pc[path]
+    sc = max(w / src.width, h / src.height) * zoom
+    cw, ch = w / sc, h / sc
+    x0 = (src.width - cw) / 2; y0 = min(max((src.height - ch) * fy, 0), src.height - ch)
+    im = src.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch)).convert("RGBA")
+    if zoom == 1.0: _pc[k] = im      # seules les versions fixes sont gardées en mémoire
+    return im
+
+def rounded(im, r):
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], r, fill=255)
+    out = im.copy(); out.putalpha(m); return out
+
+# ---------------- illustrations (emojis Noto Color Emoji, licence OFL : pas de crédit obligatoire) ----------------
+EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+_ec = {}
+def emoji_img(e, size, angle=0, shadow=True):
+    """Emoji en couleur, net, carré `size` px (+ ombre portée), éventuellement incliné."""
+    k = (e, size, angle, shadow)
+    if k in _ec: return _ec[k]
+    if not os.path.exists(EMOJI_FONT):
+        raise SystemExit("police d'emojis manquante : lancer bash pipeline/setup.sh")
+    f = ImageFont.truetype(EMOJI_FONT, 109)          # police bitmap : taille unique 109
+    raw = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(raw).text((100, 100), e, font=f, embedded_color=True, anchor="mm")
+    bb = raw.getbbox()
+    if not bb: raise SystemExit(f"emoji non rendu : {e!r}")
+    raw = raw.crop(bb); sc = size / max(raw.size)
+    raw = raw.resize((max(1, int(raw.width * sc)), max(1, int(raw.height * sc))), Image.LANCZOS)
+    pad = int(size * 0.18); im = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    ox, oy = pad + (size - raw.width) // 2, pad + (size - raw.height) // 2
+    if shadow:
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((0, 0, 0, 120), (ox, oy + int(size * 0.05)), raw.getchannel("A"))
+        im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(size * 0.04)))
+    im.alpha_composite(raw, (ox, oy))
+    if angle: im = im.rotate(angle, resample=Image.BICUBIC, expand=True)
+    _ec[k] = im
+    return im
 
 def cta_button(text, w, h, size):
     btn, bp = rr_image(w, h, h // 2, (255, 44, 85), shadow=True)
@@ -185,10 +251,16 @@ def free_voice():
 def _cb_remote(text, raw):
     """La voix Chatterbox tourne dans un processus à part : sa mémoire est rendue au système avant le montage
     (sinon le montage en parallèle manque de mémoire)."""
-    if "p" not in _pool:
-        import multiprocessing as mp
-        _pool["p"] = mp.get_context("spawn").Pool(1)
-    _pool["p"].apply(_cb_say, (text, raw))
+    import multiprocessing as mp
+    for essai in range(3):
+        if "p" not in _pool:   # processus recyclé toutes les 6 phrases : sa mémoire grossit au fil des phrases
+            _pool["p"] = mp.get_context("spawn").Pool(1, maxtasksperchild=6)
+        try:
+            _pool["p"].apply_async(_cb_say, (text, raw)).get(timeout=900); return
+        except mp.TimeoutError:   # processus tué (manque de mémoire) ou bloqué : on repart d'un processus neuf
+            print(f"  voix : processus relancé (essai {essai + 1})", flush=True)
+            _pool["p"].terminate(); del _pool["p"]
+    raise SystemExit(f"VOIX : échec de synthèse pour {text!r}")
 
 def _cb_norm(t):
     """Texte prêt pour Chatterbox : nombres écrits en lettres, sans guillemets ni points de suspension."""
@@ -334,9 +406,11 @@ def music_bed(total, chords=None, bpm=100, soft=False):
             add(hat * 0.03, st + k * beat + beat / 2)
     return music
 
+MUSIQUE = False   # musique de fond retirée à la demande (01/12/2026) : voix + compte à rebours du quiz seulement
+
 def mixdown(track, out_wav, music_gain=0.55, soft=False):
     end = int(track.total * SR)
-    music = music_bed(track.total, soft=soft)[: track.N]
+    music = music_bed(track.total, soft=soft)[: track.N] if MUSIQUE else np.zeros(track.N)
     fade = int(1.5 * SR); music[end - fade:end] *= np.linspace(1, 0, fade); music[end:] = 0
     k = int(0.05 * SR); venv = np.convolve(np.abs(track.voice), np.ones(k) / k, mode="same")
     duck = 1 - 0.65 * np.clip(venv / 0.03, 0, 1)
