@@ -4,26 +4,124 @@
  "numero": 6,
  "demain": "histoire",
  "questions": [
-  {"level": "FACILE", "q": "Combien d'années a duré la guerre de Cent Ans ?",
-   "opts": ["100 ans", "116 ans", "99 ans"], "ans": 1, "tts_ans": "cent seize ans !", "fact": "De 1337 à 1453"},
-  {"level": "FACILE", "q": "Dans quel pays se trouve la tour de Pise ?",
-   "opts": ["Espagne", "Grèce", "Italie"], "ans": 2, "tts_ans": "en Italie !"},
-  {"level": "FACILE", "q": "Combien de minutes dure une mi-temps au football ?",
-   "opts": ["45", "40", "30"], "ans": 0, "tts_ans": "quarante-cinq minutes !"},
-  {"level": "MOYEN", "q": "Quel est le plus long fleuve d'Afrique ?",
-   "opts": ["Le Congo", "Le Nil", "Le Niger"], "ans": 1, "tts_ans": "le Nil !"},
-  {"level": "MOYEN", "q": "Qui a peint « Les Nymphéas » ?",
-   "opts": ["Claude Monet", "Édouard Manet", "Auguste Renoir"], "ans": 0, "tts_ans": "Claude Monet !"},
-  {"level": "MOYEN", "q": "Quel mammifère est capable de vraiment voler ?",
-   "opts": ["Écureuil volant", "Chauve-souris", "Lémur volant"], "ans": 1, "tts_ans": "la chauve-souris !", "fact": "Les autres ne font que planer"},
-  {"level": "DIFFICILE", "q": "Lequel de ces mots français vient de l'arabe ?",
-   "opts": ["Algèbre", "Fenêtre", "Château"], "ans": 0, "tts_ans": "algèbre !", "fact": "De l'arabe al-jabr"},
-  {"level": "DIFFICILE", "q": "Quel est le plus grand désert du monde ?",
-   "opts": ["Le Sahara", "Le Gobi", "L'Antarctique"], "ans": 2, "tts_ans": "l'Antarctique !", "fact": "Un désert… glacé !"},
-  {"level": "EXPERT", "q": "Quel élément chimique a pour symbole W ?",
-   "opts": ["Tungstène", "Vanadium", "Xénon"], "ans": 0, "tts_ans": "le tungstène !", "fact": "W comme wolfram"},
-  {"level": "EXPERT", "q": "En quelle année Paris a-t-il accueilli ses premiers JO ?",
-   "opts": ["1896", "1900", "1924"], "ans": 1, "tts_ans": "en 1900 !", "fact": "1ers JO avec des femmes"}
+  {
+   "level": "FACILE",
+   "q": "Combien d'années a duré la guerre de Cent Ans ?",
+   "opts": [
+    "100 ans",
+    "116 ans",
+    "99 ans"
+   ],
+   "ans": 1,
+   "tts_ans": "cent seize ans !",
+   "fact": "De 1337 à 1453"
+  },
+  {
+   "level": "FACILE",
+   "q": "Dans quel pays se trouve la tour de Pise ?",
+   "opts": [
+    "Espagne",
+    "Grèce",
+    "Italie"
+   ],
+   "ans": 2,
+   "tts_ans": "en Italie !"
+  },
+  {
+   "level": "FACILE",
+   "q": "Combien de minutes dure une mi-temps au football ?",
+   "opts": [
+    "45",
+    "40",
+    "30"
+   ],
+   "ans": 0,
+   "tts_ans": "quarante-cinq minutes !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quel est le plus long fleuve d'Afrique ?",
+   "opts": [
+    "Le Congo",
+    "Le Nil",
+    "Le Niger"
+   ],
+   "ans": 1,
+   "tts_ans": "le Nil !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Qui a sculpté « Le Penseur » ?",
+   "opts": [
+    "Michel-Ange",
+    "Auguste Rodin",
+    "Edgar Degas"
+   ],
+   "ans": 1,
+   "tts_ans": "Auguste Rodin !"
+  },
+  {
+   "level": "MOYEN",
+   "q": "Quel mammifère est capable de vraiment voler ?",
+   "opts": [
+    "Écureuil volant",
+    "Chauve-souris",
+    "Lémur volant"
+   ],
+   "ans": 1,
+   "tts_ans": "la chauve-souris !",
+   "fact": "Les autres ne font que planer"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Lequel de ces mots français vient de l'arabe ?",
+   "opts": [
+    "Algèbre",
+    "Fenêtre",
+    "Château"
+   ],
+   "ans": 0,
+   "tts_ans": "l'algèbre !",
+   "fact": "De l'arabe al-jabr"
+  },
+  {
+   "level": "DIFFICILE",
+   "q": "Quel est le plus grand désert du monde ?",
+   "opts": [
+    "Le Sahara",
+    "Le Gobi",
+    "L'Antarctique"
+   ],
+   "ans": 2,
+   "tts_ans": "l'Antarctique !",
+   "fact": "Un désert… glacé !"
+  },
+  {
+   "level": "EXPERT",
+   "q": "Quel élément chimique a pour symbole W ?",
+   "opts": [
+    "Tungstène",
+    "Vanadium",
+    "Xénon"
+   ],
+   "ans": 0,
+   "tts_ans": "le tungstène !",
+   "fact": "W comme wolfram",
+   "tts_q": "Quel élément chimique a pour symbole la lettre double v ?"
+  },
+  {
+   "level": "EXPERT",
+   "q": "En quelle année Paris a-t-il accueilli ses premiers JO ?",
+   "opts": [
+    "1896",
+    "1900",
+    "1924"
+   ],
+   "ans": 1,
+   "tts_ans": "en 1900 !",
+   "fact": "1ers JO avec des femmes",
+   "tts_q": "En quelle année Paris a-t-il accueilli ses premiers Jeux olympiques ?"
+  }
  ],
  "legende": "Quiz n°6 🧠 Seuls les vrais cerveaux font 10/10 ! La 1re question piège presque tout le monde… 0-4 débutant · 5-7 cultivé · 8-9 génie · 10 légende. Partage à un pote pour voir s'il fait mieux que toi 👇 #quiz #culturegenerale #quizz #testtesconnaissances #apprendresurtiktok"
 }

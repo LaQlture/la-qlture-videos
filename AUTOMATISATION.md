@@ -93,9 +93,15 @@ Règles :
 
 ## 3. Fabriquer la vidéo
 ```bash
-bash pipeline/setup.sh                      # installe les outils + la voix (≈ 2 min la 1re fois)
+bash pipeline/setup.sh                      # installe les outils + la voix (≈ 5-10 min la 1re fois)
 python3 pipeline/make.py contenu/<date>_<type>.json
 ```
+- **Voix** : voix d'homme Chatterbox « grave » (`pipeline/voix.txt` = `chatterbox:grave`, choisie par l'utilisateur) —
+  ne JAMAIS revenir à la voix Kokoro. Chaque phrase est relue automatiquement (Whisper) et refaite si elle est mal dite ;
+  une ligne `ATTENTION VOIX` dans la sortie = phrase à reformuler puis relancer. Si `setup.sh` échoue sur
+  « 429 Too Many Requests » (Hugging Face), attendre 1 min et relancer. La fabrication prend ≈ 15-20 min par vidéo.
+- **Pas de bruitage « swoosh »** entre les images ni entre les questions (retiré à la demande de l'utilisateur) :
+  ne pas le remettre.
 - `LÉGENDE : …` → corriger la légende : elle doit commencer par « Quiz n°N » / « Histoire n°N » et avoir **5 hashtags maximum** (limite TikTok).
 - `TROP COURT` → ajouter du contenu (segments ou détails) et relancer. Minimum 62 s (monétisation TikTok).
 - Ouvrir l'image de contrôle indiquée (`verif.jpg`) avec l'outil Read et vérifier : texte lisible, rien ne déborde

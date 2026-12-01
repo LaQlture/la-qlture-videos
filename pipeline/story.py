@@ -242,7 +242,6 @@ class Story:
         tr = Track(self.total)
         for k, s in enumerate(self.segs):
             tr.add(tr.voice, load(f"{self.work}/s{k}.wav"), s["t0"])
-            if k > 0: tr.add(tr.sfx, WHOOSH, s["start"], 0.12)
             tr.add(tr.sfx, POP, s["start"] + 0.12, 0.15)
         tr.add(tr.sfx, DING, self.segs[-1]["t0"] + 0.4, 0.2)
         mixdown(tr, wav, music_gain=0.5, soft=True)

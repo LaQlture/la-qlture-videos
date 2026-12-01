@@ -142,21 +142,134 @@ def _kokoro():
                     sess=ort.InferenceSession(os.path.join(KOKORO_DIR, "model.onnx"), providers=["CPUExecutionProvider"]))
     return _tts
 
+# Choix de la voix : pipeline/voix.txt contient « chatterbox:grave » (voix d'homme naturelle, choisie le 01/12/2026),
+# « kokoro » (voix de femme d'origine) ou « piper:tom » / « piper:pierre ». Les modèles sont installés par setup.sh.
+PIPER = {"tom": ("vits-piper-fr_FR-tom-medium", None), "pierre": ("vits-piper-fr_FR-upmc-medium", 1)}
+_vf = os.path.join(HERE, "voix.txt")
+VOIX = os.environ.get("LAQLTURE_VOIX") or (open(_vf).read().strip() if os.path.exists(_vf) else "kokoro")
+_pv = {}
+
+def _piper_say(text, raw, speed):
+    import glob, wave
+    from piper import PiperVoice, SynthesisConfig
+    name = VOIX.split(":", 1)[1]; d, sid = PIPER[name]
+    if name not in _pv:
+        onnx = glob.glob(os.path.expanduser(f"~/.cache/laqlture/{d}/*.onnx"))
+        if not onnx: raise SystemExit(f"voix {name} absente : lancer bash pipeline/setup.sh")
+        _pv[name] = PiperVoice.load(onnx[0], config_path=onnx[0] + ".json")
+    with wave.open(raw, "wb") as w:
+        _pv[name].synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=sid, length_scale=1.0 / speed))
+
+# Voix « Chatterbox » (modèle libre, licence MIT, usage commercial autorisé) : timbre copié sur un court
+# échantillon de référence (pipeline/voix_ref_<nom>.wav). Chaque phrase est vérifiée par reconnaissance
+# vocale (faster-whisper) et régénérée (3 essais max) si elle est mal prononcée.
+_cb = {}
+
+NOMBRES = set("zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize "
+               "vingt vingts trente quarante cinquante soixante cent cents mille et".split())
+
+def _norm(t):
+    """Mots comparables (minuscules, sans accents ni ponctuation, sans les nombres écrits en lettres ou en chiffres)."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", t.lower()); t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return [w for w in re.sub(r"[^a-z0-9 ]+", " ", t).split() if not w.isdigit() and w not in NOMBRES]
+
+_pool = {}
+def free_voice():
+    """Arrête le processus de la voix (libère plusieurs Go de mémoire avant le montage vidéo)."""
+    import gc
+    if "p" in _pool:
+        _pool["p"].close(); _pool["p"].join(); del _pool["p"]
+    _cb.clear(); gc.collect()
+
+def _cb_remote(text, raw):
+    """La voix Chatterbox tourne dans un processus à part : sa mémoire est rendue au système avant le montage
+    (sinon le montage en parallèle manque de mémoire)."""
+    if "p" not in _pool:
+        import multiprocessing as mp
+        _pool["p"] = mp.get_context("spawn").Pool(1)
+    _pool["p"].apply(_cb_say, (text, raw))
+
+def _cb_norm(t):
+    """Texte prêt pour Chatterbox : nombres écrits en lettres, sans guillemets ni points de suspension."""
+    from num2words import num2words
+    t = re.sub(r"(\d)[\u00a0\u202f ](\d{3})", r"\1\2", t)
+    t = re.sub(r"\d+", lambda m: num2words(int(m[0]), lang="fr"), t)
+    return t.replace("…", ",").replace("«", "").replace("»", "").replace("  ", " ").strip()
+
+def _cb_words(t):
+    import unicodedata
+    t = unicodedata.normalize("NFD", _cb_norm(t).lower()); t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z]+", " ", t.replace("-", " ")).split()
+
+def _cb_score(w, sr, text):
+    """Relecture par reconnaissance vocale (faster-whisper) : 1 = tout le texte entendu, sans rien en trop.
+    Comparaison lettre à lettre sans espaces : les homophones (« quel mammifère » / « qu'elle m'a mis fère ») ne comptent pas comme des erreurs."""
+    import difflib
+    if "asr" not in _cb:
+        try:
+            from faster_whisper import WhisperModel
+            _cb["asr"] = WhisperModel("small", device="cpu", compute_type="int8")
+        except Exception as e:
+            print(f"  (relecture Whisper indisponible : {e})"); _cb["asr"] = None
+    if _cb["asr"] is None: return 1.0
+    import librosa
+    a = librosa.resample(w.squeeze(0).numpy(), orig_sr=sr, target_sr=16000)
+    heard = "".join(_cb_words(" ".join(x.text for x in _cb["asr"].transcribe(a, language="fr", beam_size=3)[0])))
+    exp = "".join(_cb_words(text))
+    r = difflib.SequenceMatcher(a=exp, b=heard, autojunk=False).ratio()
+    return r - 0.02 * max(0, len(heard) - len(exp) - 4)      # lettres en trop = répétition / bafouillage
+
+def _cb_say(text, raw):
+    """Voix Chatterbox. Chaque phrase est relue par Whisper et régénérée (4 essais max) si elle est mal dite
+    (mot avalé, phrase coupée, bafouillage) ; on garde le meilleur essai."""
+    import torch, torchaudio as ta
+    if "m" not in _cb:
+        torch.set_num_threads(os.cpu_count() or 2)
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        _cb["m"] = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+        _cb["m"].prepare_conditionals(os.path.join(HERE, f"voix_ref_{VOIX.split(':', 1)[1]}.wav"), exaggeration=0.5)
+    m = _cb["m"]
+    txt = _cb_norm(text)
+    attendu = max(0.8, len(txt) / 14.5)          # ≈ 14-15 caractères par seconde en français
+    best = None
+    for essai in range(4):
+        torch.manual_seed(1234 + 97 * essai)
+        with torch.inference_mode():
+            w = m.generate(txt, language_id="fr", exaggeration=0.5, cfg_weight=0.5, temperature=0.5)   # 0.5 : diction plus nette
+        d = w.shape[-1] / m.sr; r = d / attendu
+        sc = _cb_score(w, m.sr, txt) - (0.3 if not 0.6 <= r <= 1.7 else 0)
+        if best is None or sc > best[0]: best = (sc, w)
+        if sc >= 0.8: break
+    print(f"  voix {best[0]:.2f} ({essai + 1} essai(s)) : {txt[:50]!r}", flush=True)
+    if best[0] < 0.7: print(f"  ATTENTION VOIX : phrase peut-être mal dite : {txt!r}", flush=True)
+    ta.save(raw, best[1], m.sr)
+
 def say(text, path, speed=1.1, sid=30):
     """Synthétise `text` en français, coupe les silences, écrit un wav 44.1 kHz mono. Retourne la durée."""
-    k = _kokoro()
-    for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
-    ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
-    ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
-    audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
-                                 "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
+    cle, txt0 = path + ".txt", text   # cache : une phrase déjà synthétisée avec la même voix n'est pas refaite
+    if os.path.exists(path) and os.path.exists(cle) and open(cle, encoding="utf8").read() == f"{VOIX}|{text}":
+        return round(duration(path), 3)
+    if not VOIX.startswith("chatterbox:"):   # « kouiz » : correctif de prononciation propre à Kokoro
+        for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
     raw = path[:-4] + ".raw.wav"
-    import soundfile as sf
-    sf.write(raw, audio, 24000)
+    if VOIX.startswith("piper:"):
+        _piper_say(text, raw, speed)
+    elif VOIX.startswith("chatterbox:"):
+        _cb_remote(text, raw)
+    else:
+        k = _kokoro()
+        ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
+        ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
+        audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
+                                     "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
+        import soundfile as sf
+        sf.write(raw, audio, 24000)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
-                    "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100",
+                    "silenceremove=start_periods=1:start_threshold=-60dB,areverse,silenceremove=start_periods=1:start_threshold=-60dB,areverse,aresample=44100",
                     "-ac", "1", path], check=True)
     os.remove(raw)
+    open(cle, "w", encoding="utf8").write(f"{VOIX}|{txt0}")
     return round(duration(path), 3)
 
 # ---------------- audio ----------------
