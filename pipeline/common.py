@@ -353,9 +353,11 @@ def music_bed(total, chords=None, bpm=100, soft=False):
             add(hat * 0.03, st + k * beat + beat / 2)
     return music
 
+MUSIQUE = False   # musique de fond retirée à la demande (01/12/2026) : voix + compte à rebours du quiz seulement
+
 def mixdown(track, out_wav, music_gain=0.55, soft=False):
     end = int(track.total * SR)
-    music = music_bed(track.total, soft=soft)[: track.N]
+    music = music_bed(track.total, soft=soft)[: track.N] if MUSIQUE else np.zeros(track.N)
     fade = int(1.5 * SR); music[end - fade:end] *= np.linspace(1, 0, fade); music[end:] = 0
     k = int(0.05 * SR); venv = np.convolve(np.abs(track.voice), np.ones(k) / k, mode="same")
     duck = 1 - 0.65 * np.clip(venv / 0.03, 0, 1)
