@@ -1,0 +1,75 @@
+{
+ "type": "histoire",
+ "date": "2026-12-01",
+ "numero": 5,
+ "demain": "quiz",
+ "titre": "Le vrai secret du Tour de France",
+ "segments": [
+  {
+   "texte": "Tu savais que le Tour de France n'a pas été inventé par amour du vélo ?",
+   "carte": "Pas pour le vélo ?!",
+   "image": "File:Wielrennen, Tour de France 1903, SFA001006411.jpg"
+  },
+  {
+   "texte": "Et au tout premier Tour, les coureurs roulaient même en pleine nuit !",
+   "carte": "Course de nuit"
+  },
+  {
+   "texte": "Tout commence en 1900, à Paris, avec une guerre… entre deux journaux de sport.",
+   "carte": "Guerre des journaux"
+  },
+  {
+   "texte": "D'un côté, Le Vélo, sur papier vert. De l'autre, son nouveau rival, L'Auto-Vélo, sur papier jaune.",
+   "carte": "Vert contre jaune"
+  },
+  {
+   "texte": "Derrière cette rivalité, il y a l'affaire Dreyfus, qui divise alors toute la France.",
+   "carte": "L'affaire Dreyfus"
+  },
+  {
+   "texte": "Le directeur du Vélo défend Dreyfus. Des industriels anti-dreyfusards financent alors un journal rival, dirigé par Henri Desgrange.",
+   "carte": "Henri Desgrange",
+   "image": "File:Henri Desgrange en 1901.jpg"
+  },
+  {
+   "texte": "Problème : face au Vélo, L'Auto-Vélo se vend mal. Il lui faut un gros coup.",
+   "carte": "Ventes en baisse"
+  },
+  {
+   "texte": "Un jeune journaliste, Géo Lefèvre, propose alors une idée folle : une course cycliste tout autour de la France !",
+   "carte": "Une idée folle"
+  },
+  {
+   "texte": "En janvier 1903, un procès l'oblige à s'appeler simplement L'Auto. Trois jours plus tard, il annonce le premier Tour de France !",
+   "carte": "Janvier 1903",
+   "image": "File:L'Auto-vélo.jpg"
+  },
+  {
+   "texte": "Le 1er juillet 1903, soixante coureurs partent de la banlieue parisienne : six étapes, 2 428 kilomètres !",
+   "tts": "Le premier juillet 1903, soixante coureurs partent de la banlieue parisienne : six étapes, deux mille quatre cent vingt-huit kilomètres !",
+   "carte": "2 428 km",
+   "image": "File:Départ de la première étape du premier Tour de France (Villeneuve-Saint-Georges 1903).jpg"
+  },
+  {
+   "texte": "Les étapes font plus de 400 kilomètres en moyenne. Alors on pédale de jour… comme de nuit.",
+   "tts": "Les étapes font plus de quatre cents kilomètres en moyenne. Alors on pédale de jour… comme de nuit.",
+   "carte": "400 km par étape",
+   "image": "File:L'itinéraire du premier Tour de France cycliste, en juillet 1903.jpg"
+  },
+  {
+   "texte": "Seuls 21 coureurs arrivent au bout. Le vainqueur, Maurice Garin, a près de trois heures d'avance !",
+   "tts": "Seuls vingt et un coureurs arrivent au bout. Le vainqueur, Maurice Garin, a près de trois heures d'avance !",
+   "carte": "Maurice Garin",
+   "image": "File:Garin03winner.jpg"
+  },
+  {
+   "texte": "Pour L'Auto, c'est le jackpot : ses ventes font plus que doubler. En 1904, Le Vélo disparaît.",
+   "carte": "Victoire de L'Auto"
+  },
+  {
+   "texte": "En 1919, le leader du Tour reçoit un maillot de la couleur du papier de L'Auto. Jaune ! Tu le savais ?",
+   "carte": "Le maillot jaune !"
+  }
+ ],
+ "legende": "Histoire n°5 — Pourquoi le Tour de France a-t-il vraiment été inventé ? 🚴 Indice : ce n'est pas pour le vélo… Partage-la à quelqu'un qui ne le savait pas 👇 #culturegenerale #histoire #lesavaistu #tourdefrance #cyclisme"
+}
