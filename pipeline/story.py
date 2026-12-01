@@ -1,15 +1,18 @@
 """Vidéo « Histoire racontée » : un sujet raconté phrase par phrase, photo d'archive (Wikimedia Commons) ou carte
 mot-clé + sous-titres synchronisés. En haut : « HISTOIRE N°N » + le titre (qui ne doit pas dévoiler la chute)."""
 import math, os, re
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps, ImageFilter
 from common import *
 from common import _dummy
 import images
 
-CX = W // 2 - 30           # centre décalé à gauche (icônes TikTok à droite)
-CARD_Y, CARD_W, CARD_H = 400, 880, 470
-IMG_Y, IMG_W, IMG_H, ZOOM = 300, 880, 680, 1.08
-CAP_Y = 1110
+# Zone sûre TikTok (vérifiée sur téléphone le 30/11) : le téléphone rogne ~60 px de chaque côté, la barre du haut
+# couvre y 140-230, les icônes la droite (x > 900, y 910-1740) et la description le bas (y > 1530).
+CX, SX0, SW = 500, 110, 780
+CARD_Y, CARD_W, CARD_H = 470, 780, 450
+PB_Y0, PB_H = 380, 1200        # image plein écran (toute la largeur), sous l'en-tête
+PILL_Y, CAP_YP = 1130, 1265    # mot-clé et sous-titres posés PAR-DESSUS le bas de l'image
+CAP_Y = 1100
 PALETTE = [(124, 92, 255), (255, 92, 138), (0, 168, 255), (255, 159, 28), (46, 204, 113), (231, 76, 60)]
 DEMAIN = {"quiz": "Abonne-toi : demain, un nouveau quiz t'attend !",
           "histoire": "Abonne-toi : demain, une nouvelle histoire t'attend !"}
@@ -86,10 +89,20 @@ class Story:
     def voices(self):
         n_img = 0
         for s in self.segs:
-            if s.get("image"):
+            if s.get("photo"):    # photo Canva rangée dans le dépôt (photos/<date>_<type>/…)
+                full = s["photo"] if os.path.isabs(s["photo"]) else os.path.join(REPO, s["photo"])
+                s["img"], s["credit"] = (full, None) if os.path.exists(full) else (None, None)
+                n_img += bool(s["img"])
+            elif s.get("image"):  # image d'archive Wikimedia Commons
                 s["img"], s["credit"] = images.fetch(s["image"], self.work)
                 n_img += bool(s["img"])
-        print(f"images : {n_img} / {sum(1 for s in self.segs if s.get('image'))} téléchargées", flush=True)
+        print(f"images : {n_img} / {sum(1 for s in self.segs if s.get('image') or s.get('photo'))} téléchargées", flush=True)
+        # une image reste affichée (plein écran) sur les segments suivants tant qu'aucune autre n'arrive
+        last = None
+        for s in self.segs:
+            if s.get("outro"): break
+            if s.get("img"): last = (s["img"], s.get("credit")); s["img_new"] = True
+            elif last: s["img"], s["credit"] = last
         t = 0.3
         for k, s in enumerate(self.segs):
             s["dur"] = say(s.get("tts", s["texte"]), os.path.join(self.work, f"s{k}.wav"))
@@ -107,6 +120,8 @@ class Story:
         for k, s in enumerate(self.segs):
             s["end"] = self.segs[k + 1]["start"] if k + 1 < len(self.segs) else self.total
             s["color"] = PALETTE[k % len(PALETTE)]
+            if s.get("img"):   # début d'affichage de l'image (zoom lent continu d'un segment à l'autre)
+                s["img_t0"] = s["start"] if s.get("img_new") or k == 0 else self.segs[k - 1]["img_t0"]
 
     def timeline(self):
         # une scène par segment (durées arrondies à l'image)
@@ -141,45 +156,75 @@ class Story:
     def header(self, im, t):
         d = ImageDraw.Draw(im)
         lab = f"HISTOIRE N°{self.num}"; f = font(34, "Black"); pw = int(d.textlength(lab, font=f) + 50)
-        pill, _ = rr_image(pw, 58, 29, YELLOW); im.alpha_composite(pill, (60, 160))
-        d.text((60 + pw / 2, 190), lab, font=f, fill=(25, 20, 40), anchor="mm")
+        pill, _ = rr_image(pw, 58, 29, YELLOW); im.alpha_composite(pill, (SX0, 260))
+        d.text((SX0 + pw / 2, 290), lab, font=f, fill=(25, 20, 40), anchor="mm")
         # titre de l'histoire à droite du numéro (1 ligne, sinon 2 lignes plus petites)
-        x0 = 60 + pw + 22; maxw = 940 - x0; title = self.c.get("titre", "")
+        x0 = SX0 + pw + 22; maxw = SX0 + SW - x0; title = self.c.get("titre", "")
         for size, lines_max in ((38, 1), (34, 1), (30, 2), (27, 2)):
             ft = font(size, "Black"); lines = balanced_lines(title, ft, maxw, strict=False) or wrap(title, ft, maxw)
             if len(lines) <= lines_max and all(d.textlength(l, font=ft) <= maxw for l in lines): break
-        lines = lines[:2]; lh = ft.size * 1.15; y0 = 190 - lh * (len(lines) - 1) / 2
+        lines = lines[:2]; lh = ft.size * 1.15; y0 = 290 - lh * (len(lines) - 1) / 2
         for k, ln in enumerate(lines): d.text((x0, y0 + k * lh), ln, font=ft, fill=WHITE, anchor="lm")
-        y = 245
-        d.rounded_rectangle([60, y, 940, y + 12], 6, fill=(255, 255, 255, 45))
-        d.rounded_rectangle([60, y, 60 + 880 * min(1, t / self.total), y + 12], 6, fill=YELLOW)
+        y = 345
+        d.rounded_rectangle([SX0, y, SX0 + SW, y + 12], 6, fill=(255, 255, 255, 45))
+        d.rounded_rectangle([SX0, y, SX0 + SW * min(1, t / self.total), y + 12], 6, fill=YELLOW)
 
-    # ---------- photo d'archive ----------
-    def photo_assets(self, s):
-        src = Image.open(s["img"]).convert("RGB")
-        big = ImageOps.fit(src, (int(IMG_W * ZOOM), int(IMG_H * ZOOM)), Image.LANCZOS, centering=(0.5, 0.4))
-        frame, fp = rr_image(IMG_W, IMG_H, 40, (20, 20, 40), shadow=True)
-        mask = Image.new("L", (IMG_W, IMG_H), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, IMG_W - 1, IMG_H - 1], 40, fill=255)
-        txt = s["carte"].upper(); size = 72
-        while _dummy.textlength(txt, font=font(size, "Black")) > IMG_W - 140 and size > 40: size -= 4
-        f = font(size, "Black"); tw = _dummy.textlength(txt, font=f)
-        pill, pp = rr_image(int(tw + 80), size + 50, (size + 50) // 2, s["color"], shadow=True)
-        ImageDraw.Draw(pill).text((pp + (tw + 80) / 2, pp + (size + 50) / 2 + 3), txt, font=f, fill=WHITE, anchor="mm")
-        return dict(big=big, frame=frame, fp=fp, mask=mask, pill=pill, pp=pp)
+    # ---------- image plein écran (archive Wikimedia ou photo Canva) ----------
+    _src, _fade = {}, None
+    def _sources(self, path):
+        """Image nette « contenue » + fond flouté plein cadre (aucune partie de l'image n'est perdue)."""
+        if path not in Story._src:
+            src = Image.open(path).convert("RGB")
+            bg = ImageOps.fit(src, (W // 4, PB_H // 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(10)).resize((W, PB_H), Image.BILINEAR)
+            bg = Image.blend(bg, Image.new("RGB", bg.size, (10, 8, 30)), 0.45)
+            r_area, r_img = W / PB_H, src.width / src.height
+            cover = abs(r_img / r_area - 1) < 0.25          # format proche de l'écran : plein cadre direct
+            sc = max(W / src.width, PB_H / src.height) if cover else min(W / src.width, PB_H / src.height)
+            fg = src.resize((int(src.width * sc * 1.15), int(src.height * sc * 1.15)), Image.LANCZOS)
+            Story._src[path] = (bg, fg, cover)
+        return Story._src[path]
 
-    def draw_photo(self, im, s, P, t, p):
-        z = 1 + (ZOOM - 1) * min(1, max(0, (t - s["start"]) / max(s["end"] - s["start"], 0.5)))
-        bw, bh = P["big"].size; cw, ch = bw / z, bh / z
-        box = ((bw - cw) / 2, (bh - ch) / 2 * 0.8, (bw + cw) / 2, (bh - ch) / 2 * 0.8 + ch)
-        ph = P["big"].resize((IMG_W, IMG_H), Image.BILINEAR, box=box).convert("RGBA"); ph.putalpha(P["mask"])
-        layer = P["frame"].copy(); layer.alpha_composite(ph, (P["fp"], P["fp"]))
-        sc = 0.85 + 0.15 * ease_back(p)
-        paste(im, layer, CX - IMG_W // 2 - P["fp"], IMG_Y - P["fp"], alpha=min(1, p * 2), scale=sc)
-        if p > 0.3:
-            lp = (p - 0.3) / 0.7; pw = P["pill"].width
-            paste(im, P["pill"], CX - pw // 2, IMG_Y + IMG_H - 70 - P["pp"], alpha=min(1, lp * 2), scale=0.8 + 0.2 * ease_back(lp))
+    def photo_layer(self, seg, t):
+        if Story._fade is None:
+            a = np.ones(PB_H); a[:50] = np.linspace(0, 1, 50); a[-280:] = np.linspace(1, 0, 280) ** 1.4
+            Story._fade = Image.fromarray((np.repeat(a[:, None], W, axis=1) * 255).astype(np.uint8), "L")
+        bg, fg, cover = self._sources(seg["img"])
+        z = (1.0 + min(0.012 * max(0.0, t - seg["img_t0"]), 0.15)) / 1.15   # zoom lent (fg pré-agrandi ×1,15)
+        tw, th = (W, PB_H) if cover else (int(fg.width * z), int(fg.height * z))
+        if cover:
+            cw, ch = W / z, PB_H / z
+            if cw > fg.width or ch > fg.height: sc = max(cw / fg.width, ch / fg.height); cw, ch = cw / sc, ch / sc
+            x0 = (fg.width - cw) / 2; y0 = (fg.height - ch) * 0.45
+            img = fg.resize((W, PB_H), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
+            layer = img.convert("RGBA")
+        else:
+            img = fg.resize((tw, th), Image.BILINEAR)
+            layer = bg.convert("RGBA"); layer.paste(img, ((W - tw) // 2, (PB_H - th) // 2 - 60))
+        layer = Image.alpha_composite(layer, Image.new("RGBA", layer.size, (8, 6, 24, 50)))   # texte bien lisible
+        layer.putalpha(Story._fade)
+        return layer
+
+    def draw_photo(self, im, k, t, pill, pp, p):
+        s = self.segs[k]; prev = self.segs[k - 1] if k > 0 else None
+        a_new = 1.0 if (not s.get("img_new") or k == 0) else min(1.0, (t - s["start"]) / 0.45)
+        if a_new < 1 and prev is not None and prev.get("img"):     # fondu enchaîné entre deux images
+            im.alpha_composite(self.photo_layer(prev, t), (0, PB_Y0))
+        paste(im, self.photo_layer(s, t), 0, PB_Y0, alpha=a_new)
         if s.get("credit"):
-            ImageDraw.Draw(im).text((CX, IMG_Y + IMG_H + 55), s["credit"][:70], font=font(22, "SemiBold"), fill=(200, 200, 230, 170), anchor="mm")
+            d = ImageDraw.Draw(im); c = s["credit"][:60]
+            d.text((SX0 + 2, PB_Y0 + 42), c, font=font(22, "SemiBold"), fill=(0, 0, 0, 160), anchor="lm")
+            d.text((SX0, PB_Y0 + 40), c, font=font(22, "SemiBold"), fill=(235, 235, 255, 190), anchor="lm")
+        paste(im, pill, CX - pill.width // 2, PILL_Y - pp, alpha=min(1, p * 2), scale=0.6 + 0.4 * ease_back(p))
+
+    def pill_img(self, s):
+        txt = s["carte"].upper(); size = 64
+        while _dummy.textlength(txt, font=font(size, "Black")) > SW - 60 and size > 36: size -= 4
+        f = font(size, "Black"); tw = _dummy.textlength(txt, font=f)
+        pill, pp = rr_image(int(tw + 80), size + 46, (size + 46) // 2, s["color"], shadow=True)
+        d = ImageDraw.Draw(pill)
+        d.text((pp + (tw + 80) / 2 + 3, pp + (size + 46) / 2 + 6), txt, font=f, fill=(0, 0, 0, 90), anchor="mm")
+        d.text((pp + (tw + 80) / 2, pp + (size + 46) / 2 + 3), txt, font=f, fill=WHITE, anchor="mm")
+        return pill, pp
 
     def caption(self, im, s, t):
         cur = None
@@ -190,24 +235,23 @@ class Story:
             cur = s["caps"][0]
         st, x = cur; p = 1.0 if t < 0.3 else (t - st) / 0.12
         for size in (78, 72, 66, 60, 56):
-            f = font(size, "Black"); lines = balanced_lines(x, f, 840, strict=size > 56)
+            f = font(size, "Black"); lines = balanced_lines(x, f, 720, strict=size > 56)
             if lines: break
-        else: lines = wrap(x, f, 840)
+        else: lines = wrap(x, f, 720)
         lh = int(f.size * 1.2)
         bw = int(max(_dummy.textlength(l, font=f) for l in lines) + 70); bh = int(len(lines) * lh + 40)
         box, bp = rr_image(bw, bh, 28, (10, 10, 30, 200))
         bd = ImageDraw.Draw(box)
         for k, ln in enumerate(lines):
             bd.text((bp + bw / 2, bp + 20 + lh / 2 + k * lh), ln, font=f, fill=YELLOW, anchor="mm")
-        paste(im, box, CX - bw // 2 - bp, CAP_Y - bp, scale=0.92 + 0.08 * ease_back(p))
+        paste(im, box, CX - bw // 2 - bp, (CAP_YP if s.get("img") else CAP_Y) - bp, scale=0.92 + 0.08 * ease_back(p))
 
     def draw(self, k, t_local, card):
         s = self.segs[k]; t = s["start"] + t_local; im = BG.copy()
-        self.header(im, t)
         p = 1.0 if k == 0 and t < 0.5 else (t - s["start"]) / 0.35
-        if s.get("img"):
-            self.draw_photo(im, s, card, t, p)
-        else:
+        if s.get("img"): self.draw_photo(im, k, t, card[0], card[1], p)
+        self.header(im, t)
+        if not s.get("img"):
             ci, cp = card
             float_y = 6 * math.sin(t * 2 * math.pi / 3.0)
             paste(im, ci, CX - CARD_W // 2 - cp, CARD_Y - cp + float_y, alpha=min(1, p * 2), scale=0.75 + 0.25 * ease_back(p))
@@ -215,21 +259,21 @@ class Story:
             if t > s["t0"] + 0.4:
                 lp = (t - s["t0"] - 0.4) / 0.35
                 btn, bp = cta_button("+ ABONNE-TOI", 640, 110, 52)
-                paste(im, btn, CX - 320 - bp, 1290 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
+                paste(im, btn, CX - 320 - bp, 1345 - bp, alpha=min(1, lp * 2), scale=(0.8 + 0.2 * ease_back(lp)) * (1 + 0.04 * math.sin(t * 2 * math.pi / 0.9)))
             nxt = "Demain : un nouveau quiz" if self.c.get("demain", "quiz") == "quiz" else "Demain : une nouvelle histoire"
-            ImageDraw.Draw(im).text((CX, 1470), nxt, font=font(46, "Bold"), fill=SOFT, anchor="mm")
+            ImageDraw.Draw(im).text((CX, 1500), nxt, font=font(46, "Bold"), fill=SOFT, anchor="mm")
         self.caption(im, s, t)
         # rappel visuel d'abonnement à mi-parcours (sans voix)
         mid = self.total * 0.5
         if mid <= t < mid + 3.2 and not s.get("outro"):
             lp = (t - mid) / 0.35; out = max(0, (t - mid - 2.8) / 0.4)
             btn, bp = cta_button("+ Abonne-toi pour la suite", 620, 84, 38)
-            paste(im, btn, CX - 310 - bp, 1360 - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
+            paste(im, btn, CX - 310 - bp, (440 if s.get("img") else 1400) - bp, alpha=min(1, lp * 2) * (1 - out), scale=0.85 + 0.15 * ease_back(lp))
         return im
 
     def frame_fn(self, name):
         k = int(name[1:]); s = self.segs[k]
-        card = self.photo_assets(s) if s.get("img") else self.card_img(s)
+        card = self.pill_img(s) if s.get("img") else self.card_img(s)
         return lambda t: self.draw(k, t, card)
 
     def check_frames(self):
@@ -242,7 +286,5 @@ class Story:
         tr = Track(self.total)
         for k, s in enumerate(self.segs):
             tr.add(tr.voice, load(f"{self.work}/s{k}.wav"), s["t0"])
-            if k > 0: tr.add(tr.sfx, WHOOSH, s["start"], 0.12)
-            tr.add(tr.sfx, POP, s["start"] + 0.12, 0.15)
-        tr.add(tr.sfx, DING, self.segs[-1]["t0"] + 0.4, 0.2)
+            # aucun bruitage entre les images (demandé le 30/11 : insupportable)
         mixdown(tr, wav, music_gain=0.5, soft=True)

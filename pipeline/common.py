@@ -52,6 +52,22 @@ def wrap(text, f, maxw):
     lines.append(cur)
     return lines
 
+def balanced(text, f, maxw):
+    """Sous-titre sur 1 ligne, ou 2 lignes ÉQUILIBRÉES (jamais un mot isolé si on peut l'éviter)."""
+    words = wrap(text, f, 10 ** 6)[0].split(" ") if text.strip() else [""]
+    toks = []
+    for w in words:   # garde la ponctuation française collée au mot précédent
+        if toks and w in ("?", "!", ":", ";", "»"): toks[-1] += " " + w
+        else: toks.append(w)
+    if _dummy.textlength(text, font=f) <= maxw or len(toks) < 2: return [" ".join(toks)]
+    best = None
+    for i in range(1, len(toks)):
+        l1, l2 = " ".join(toks[:i]), " ".join(toks[i:])
+        w1, w2 = _dummy.textlength(l1, font=f), _dummy.textlength(l2, font=f)
+        cost = max(w1, w2) + (400 if (i == 1 or i == len(toks) - 1) and len(toks) >= 3 else 0)
+        if best is None or cost < best[0]: best = (cost, [l1, l2])
+    return best[1]
+
 def rr_image(w, h, r, fill, border=None, bw=0, shadow=False):
     """Rectangle arrondi anti-aliasé (rendu en 2x). Retourne (image RGBA, marge)."""
     s = 2; pad = 30 if shadow else 0
@@ -94,6 +110,56 @@ def make_bg(h=H, top=(16, 20, 56), bot=(52, 18, 88)):
     return im
 
 BG = make_bg()
+
+# ---------------- photos (banque d'images Canva, rangées dans photos/<date>_<type>/) ----------------
+REPO = os.path.dirname(HERE)
+_pc = {}
+def photo(path, w, h, zoom=1.0, fy=0.5):
+    """Photo recadrée « cover » à w×h (zoom ≥ 1 pour un lent effet Ken Burns ; fy = point d'intérêt vertical 0-1)."""
+    k = (path, w, h, round(zoom, 3), fy)
+    if k in _pc: return _pc[k]
+    if path not in _pc:
+        full = path if os.path.isabs(path) else os.path.join(REPO, path)
+        if not os.path.exists(full): raise SystemExit(f"photo introuvable : {path}")
+        _pc[path] = Image.open(full).convert("RGB")
+    src = _pc[path]
+    sc = max(w / src.width, h / src.height) * zoom
+    cw, ch = w / sc, h / sc
+    x0 = (src.width - cw) / 2; y0 = min(max((src.height - ch) * fy, 0), src.height - ch)
+    im = src.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch)).convert("RGBA")
+    if zoom == 1.0: _pc[k] = im      # seules les versions fixes sont gardées en mémoire
+    return im
+
+def rounded(im, r):
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], r, fill=255)
+    out = im.copy(); out.putalpha(m); return out
+
+# ---------------- illustrations (emojis Noto Color Emoji, licence OFL : pas de crédit obligatoire) ----------------
+EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+_ec = {}
+def emoji_img(e, size, angle=0, shadow=True):
+    """Emoji en couleur, net, carré `size` px (+ ombre portée), éventuellement incliné."""
+    k = (e, size, angle, shadow)
+    if k in _ec: return _ec[k]
+    if not os.path.exists(EMOJI_FONT):
+        raise SystemExit("police d'emojis manquante : lancer bash pipeline/setup.sh")
+    f = ImageFont.truetype(EMOJI_FONT, 109)          # police bitmap : taille unique 109
+    raw = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(raw).text((100, 100), e, font=f, embedded_color=True, anchor="mm")
+    bb = raw.getbbox()
+    if not bb: raise SystemExit(f"emoji non rendu : {e!r}")
+    raw = raw.crop(bb); sc = size / max(raw.size)
+    raw = raw.resize((max(1, int(raw.width * sc)), max(1, int(raw.height * sc))), Image.LANCZOS)
+    pad = int(size * 0.18); im = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    ox, oy = pad + (size - raw.width) // 2, pad + (size - raw.height) // 2
+    if shadow:
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((0, 0, 0, 120), (ox, oy + int(size * 0.05)), raw.getchannel("A"))
+        im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(size * 0.04)))
+    im.alpha_composite(raw, (ox, oy))
+    if angle: im = im.rotate(angle, resample=Image.BICUBIC, expand=True)
+    _ec[k] = im
+    return im
 
 def cta_button(text, w, h, size):
     btn, bp = rr_image(w, h, h // 2, (255, 44, 85), shadow=True)
@@ -142,17 +208,83 @@ def _kokoro():
                     sess=ort.InferenceSession(os.path.join(KOKORO_DIR, "model.onnx"), providers=["CPUExecutionProvider"]))
     return _tts
 
+# Choix de la voix : pipeline/voix.txt contient « chatterbox:grave » (voix d'homme naturelle, choisie le 01/12/2026),
+# « kokoro » (voix de femme d'origine) ou « piper:tom » / « piper:pierre ». Les modèles sont installés par setup.sh.
+PIPER = {"tom": ("vits-piper-fr_FR-tom-medium", None), "pierre": ("vits-piper-fr_FR-upmc-medium", 1)}
+_vf = os.path.join(HERE, "voix.txt")
+VOIX = os.environ.get("LAQLTURE_VOIX") or (open(_vf).read().strip() if os.path.exists(_vf) else "kokoro")
+_pv = {}
+
+def _piper_say(text, raw, speed):
+    import glob, wave
+    from piper import PiperVoice, SynthesisConfig
+    name = VOIX.split(":", 1)[1]; d, sid = PIPER[name]
+    if name not in _pv:
+        onnx = glob.glob(os.path.expanduser(f"~/.cache/laqlture/{d}/*.onnx"))
+        if not onnx: raise SystemExit(f"voix {name} absente : lancer bash pipeline/setup.sh")
+        _pv[name] = PiperVoice.load(onnx[0], config_path=onnx[0] + ".json")
+    with wave.open(raw, "wb") as w:
+        _pv[name].synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=sid, length_scale=1.0 / speed))
+
+# Voix « Chatterbox » (modèle libre, licence MIT, usage commercial autorisé) : timbre copié sur un court
+# échantillon de référence (pipeline/voix_ref_<nom>.wav). Chaque phrase est vérifiée par reconnaissance
+# vocale (faster-whisper) et régénérée (3 essais max) si elle est mal prononcée.
+_cb = {}
+
+NOMBRES = set("zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize "
+               "vingt vingts trente quarante cinquante soixante cent cents mille et".split())
+
+def _norm(t):
+    """Mots comparables (minuscules, sans accents ni ponctuation, sans les nombres écrits en lettres ou en chiffres)."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", t.lower()); t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return [w for w in re.sub(r"[^a-z0-9 ]+", " ", t).split() if not w.isdigit() and w not in NOMBRES]
+
+def free_voice():
+    """Libère la mémoire du modèle de voix (à appeler avant le montage vidéo)."""
+    import gc
+    _cb.clear(); gc.collect()
+
+def _cb_say(text, raw):
+    """Voix Chatterbox. Contrôle : la durée doit correspondre à la longueur du texte (phrase coupée ou
+    qui « déraille » = régénérée, 3 essais max ; on garde l'essai le plus proche de la durée attendue)."""
+    import torch, torchaudio as ta
+    if "m" not in _cb:
+        torch.set_num_threads(os.cpu_count() or 2)
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        _cb["m"] = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+    m = _cb["m"]
+    ref = os.path.join(HERE, f"voix_ref_{VOIX.split(':', 1)[1]}.wav")
+    text = text.replace("…", ",").replace("« ", "").replace(" »", "")
+    attendu = max(0.8, len(text) / 14.5)          # ≈ 14-15 caractères par seconde en français
+    best = None
+    for essai in range(3):
+        torch.manual_seed(1234 + essai)
+        with torch.inference_mode():
+            w = m.generate(text, language_id="fr", audio_prompt_path=ref, exaggeration=0.5, cfg_weight=0.5)
+        d = w.shape[-1] / m.sr; r = d / attendu
+        ecart = abs(np.log(max(r, 1e-3)))
+        if best is None or ecart < best[0]: best = (ecart, w)
+        if 0.65 <= r <= 1.6: break
+        print(f"  voix à refaire (durée {d:.1f} s au lieu d'environ {attendu:.1f} s) : {text!r}")
+    ta.save(raw, best[1], m.sr)
+
 def say(text, path, speed=1.1, sid=30):
     """Synthétise `text` en français, coupe les silences, écrit un wav 44.1 kHz mono. Retourne la durée."""
-    k = _kokoro()
     for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
-    ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
-    ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
-    audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
-                                 "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
     raw = path[:-4] + ".raw.wav"
-    import soundfile as sf
-    sf.write(raw, audio, 24000)
+    if VOIX.startswith("piper:"):
+        _piper_say(text, raw, speed)
+    elif VOIX.startswith("chatterbox:"):
+        _cb_say(text, raw)
+    else:
+        k = _kokoro()
+        ps = " ".join("".join(s) for s in k["ph"].phonemize("fr", text)).replace("-", "")
+        ids = [k["tok"][c] for c in ps if c in k["tok"]][:508]
+        audio = k["sess"].run(None, {"tokens": np.array([[0] + ids + [0]], dtype=np.int64), "style": k["voices"][sid, len(ids)],
+                                     "speed": np.array([speed], dtype=np.float32)})[0].squeeze()
+        import soundfile as sf
+        sf.write(raw, audio, 24000)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
                     "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100",
                     "-ac", "1", path], check=True)
@@ -221,9 +353,11 @@ def music_bed(total, chords=None, bpm=100, soft=False):
             add(hat * 0.03, st + k * beat + beat / 2)
     return music
 
+MUSIQUE = False   # musique de fond retirée à la demande (01/12/2026) : voix + compte à rebours du quiz seulement
+
 def mixdown(track, out_wav, music_gain=0.55, soft=False):
     end = int(track.total * SR)
-    music = music_bed(track.total, soft=soft)[: track.N]
+    music = music_bed(track.total, soft=soft)[: track.N] if MUSIQUE else np.zeros(track.N)
     fade = int(1.5 * SR); music[end - fade:end] *= np.linspace(1, 0, fade); music[end:] = 0
     k = int(0.05 * SR); venv = np.convolve(np.abs(track.voice), np.ones(k) / k, mode="same")
     duck = 1 - 0.65 * np.clip(venv / 0.03, 0, 1)
