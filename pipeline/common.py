@@ -272,6 +272,9 @@ def _cb_say(text, raw):
 def say(text, path, speed=1.1, sid=30):
     """Synthétise `text` en français, coupe les silences, écrit un wav 44.1 kHz mono. Retourne la durée."""
     for a, b in FIX: text = re.sub(a, b, text, flags=re.I)
+    key, kf = f"{VOIX}|{speed}|{sid}|{text}", path + ".key"     # voix déjà calculée pour ce texte : on la garde
+    if os.path.exists(path) and os.path.exists(kf) and open(kf, encoding="utf8").read() == key:
+        return round(duration(path), 3)
     raw = path[:-4] + ".raw.wav"
     if VOIX.startswith("piper:"):
         _piper_say(text, raw, speed)
@@ -289,6 +292,7 @@ def say(text, path, speed=1.1, sid=30):
                     "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100",
                     "-ac", "1", path], check=True)
     os.remove(raw)
+    open(kf, "w", encoding="utf8").write(key)
     return round(duration(path), 3)
 
 # ---------------- audio ----------------

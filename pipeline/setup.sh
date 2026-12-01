@@ -14,13 +14,15 @@ if [ ! -f "$DIR/model.onnx" ]; then
 fi
 # voix d'homme Chatterbox (si pipeline/voix.txt la demande)
 if grep -q '^chatterbox:' "$(dirname "$0")/voix.txt" 2>/dev/null; then
-  if ! python3 -c "import chatterbox" 2>/dev/null; then
+  if ! python3 -c "import chatterbox, faster_whisper" 2>/dev/null; then
     echo "Installation de la voix Chatterbox (~5 min la 1re fois)…"
     pip install --break-system-packages -q chatterbox-tts 2>&1 | grep -v -i warning || true
+    pip install --break-system-packages -q faster-whisper 2>&1 | grep -v -i warning || true   # synchro des sous-titres
   fi
   pip install --break-system-packages -q "tokenizers>=0.22.0,<=0.23.0" 2>&1 | grep -v -i warning || true
   python3 -c "
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS; ChatterboxMultilingualTTS.from_pretrained(device='cpu')" 2>&1 | grep -i -E "error|exception" || true
+from chatterbox.mtl_tts import ChatterboxMultilingualTTS; ChatterboxMultilingualTTS.from_pretrained(device='cpu')
+from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')" 2>&1 | grep -i -E "error|exception" || true
 fi
 # voix d'homme Piper (si pipeline/voix.txt la demande)
 VOIX="$(cat "$(dirname "$0")/voix.txt" 2>/dev/null || echo kokoro)"

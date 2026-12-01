@@ -64,17 +64,44 @@ def credit(meta):
     return f"Image : {meta['auteur'] or 'Wikimedia Commons'} · {lic}"
 
 
-def fetch(title, work):
-    """Télécharge l'image (960 px de large) dans le dossier de travail. Retourne (chemin, crédit) ou (None, None)."""
+HD = (1280, 1920, 2560, 3840)   # tailles de vignette Wikimedia qui passent (vérifié le 01/12/2026)
+
+def info_hd(title, min_h=2050):
+    """Comme info(), mais assez grande pour remplir un écran vertical 1080×1920 sans flou :
+    hauteur ≥ min_h si l'original le permet."""
+    base = info(title)
+    w, h = base.get("w") or 0, base.get("h") or 0
+    if not w or not h: return base
+    need = min_h * w / h
+    sizes = [s for s in HD if s < w]                       # vignettes réelles uniquement (l'original est bloqué)
+    order = [s for s in sizes if s >= need] + sorted([s for s in sizes if s < need], reverse=True)
+    for s in order:
+        q = urllib.parse.urlencode({"action": "query", "format": "json", "titles": title, "prop": "imageinfo",
+                                    "iiprop": "url", "iiurlwidth": s})
+        ii = next(iter(_get(f"{API}?{q}")["query"]["pages"].values()))["imageinfo"][0]
+        if "/thumb/" in (ii.get("thumburl") or ""): return info(title, s)
+    return base
+
+def fetch(title, work, hd=False):
+    """Télécharge l'image dans le dossier de travail (960 px de large, ou haute définition si hd=True).
+    Retourne (chemin, crédit) ou (None, None)."""
     os.makedirs(os.path.join(work, "img"), exist_ok=True)
-    path = os.path.join(work, "img", re.sub(r"[^A-Za-z0-9._-]", "_", title)[:120] + ".img")
+    path = os.path.join(work, "img", re.sub(r"[^A-Za-z0-9._-]", "_", title)[:120] + (".hd" if hd else "") + ".img")
     try:
         import io
         from PIL import Image
-        meta = info(title)
         if os.path.exists(path):
             try: Image.open(path).verify()
             except Exception: os.remove(path)
+        meta = None
+        if hd and not os.path.exists(path):
+            # haute définition : un essai rapide ; Wikimedia limite fort les grandes vignettes → sinon 960 px
+            try:
+                meta = info_hd(title); data = _get(meta["url"], binary=True, tries=2)
+                Image.open(io.BytesIO(data)).verify(); open(path, "wb").write(data)
+            except Exception as e:
+                print(f"[image] HD refusée pour {title!r} ({str(e)[:40]}) → version 960 px", flush=True); meta = None
+        if meta is None: meta = info(title)
         if not os.path.exists(path):
             data = _get(meta["url"], binary=True)
             Image.open(io.BytesIO(data)).verify()      # n'enregistre que de vraies images
@@ -102,8 +129,10 @@ if __name__ == "__main__":
     if sys.argv[1] == "chercher":
         search(" ".join(sys.argv[2:]))
     else:
-        t = sys.argv[2]; path, cr = fetch(t, "/tmp/laqlture/apercu")
+        t = sys.argv[2]; path, cr = fetch(t, "/tmp/laqlture/apercu", hd=True)
         if path:
             from PIL import Image
-            out = path[:-4] + ".jpg"; im = Image.open(path).convert("RGB"); im.thumbnail((720, 720)); im.save(out)
-            print(out); print(cr)
+            im = Image.open(path).convert("RGB"); W0, H0 = im.size
+            out = path[:-4] + ".jpg"; im.thumbnail((720, 720)); im.save(out)
+            ok = "OK plein écran" if H0 >= 1700 else f"TROP PETITE pour le plein écran ({H0} px de haut) : en choisir une autre"
+            print(out); print(cr); print(f"taille : {W0}x{H0} → {ok}")

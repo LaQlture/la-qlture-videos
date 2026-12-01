@@ -43,8 +43,17 @@ def main(src):
         raise SystemExit("type inconnu : " + c["type"])
     check_legende(c)
     t = time.time()
-    OBJ.voices()
-    free_voice()   # libère la mémoire du modèle de voix avant le montage
+    # voix (+ synchro) dans un processus séparé : les modèles (plusieurs Go) sont libérés à la fin,
+    # sinon le montage en parallèle manque de mémoire
+    ctx = mp.get_context("fork"); q = ctx.Queue()
+    def _child():
+        try:
+            OBJ.voices(); free_voice(); q.put(("ok", OBJ.__dict__))
+        except BaseException as e:
+            q.put(("erreur", repr(e)))
+    pr = ctx.Process(target=_child); pr.start(); st, res = q.get(); pr.join()
+    if st != "ok": raise SystemExit(f"échec de la voix : {res}")
+    OBJ.__dict__.update(res)
     tl = OBJ.timeline(); total = sum(d for _, d in tl)
     print(f"voix OK ({time.time()-t:.0f}s) — durée prévue {total:.1f}s", flush=True)
     if total < MIN_DUR:
